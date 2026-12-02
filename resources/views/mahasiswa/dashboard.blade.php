@@ -1,0 +1,721 @@
+@extends('layouts.app')
+
+@section('title', 'Dashboard Mahasiswa — Sistem Event Kampus')
+
+@section('content')
+<div class="container py-4 py-lg-5">
+    <!-- Header Portal Mahasiswa -->
+    <div class="card-elevated p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="kpi-icon-box" style="background: rgba(37, 99, 235, 0.1); color: #2563eb;">
+                <i class="bi bi-mortarboard-fill"></i>
+            </div>
+            <div>
+                <h1 class="h4 fw-bold mb-1">Dashboard Mahasiswa</h1>
+                <p class="text-muted small mb-0">
+                    Selamat datang, <strong class="text-dark" id="studentGreeting">-</strong>
+                    <span class="mx-1">&bull;</span>
+                    <span class="badge bg-light text-secondary border fw-medium" id="studentNim">NIM: -</span>
+                </p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-outline-primary btn-sm rounded-3 px-3 py-2 fw-semibold btn-lift" id="btnReloadAll">
+            <i class="bi bi-arrow-clockwise me-1"></i>Perbarui Data
+        </button>
+    </div>
+
+    <div id="claimFeedback" class="alert d-none mb-4 rounded-4"></div>
+
+    <!-- Section 1: Daftar Event Kampus -->
+    <div class="mb-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+            <div>
+                <h2 class="h5 fw-bold mb-1"><i class="bi bi-calendar2-event text-primary me-2"></i>Daftar Event Kampus</h2>
+                <small class="text-muted">Klaim e-ticket langsung dengan aman — kuota real-time dijamin bebas overselling.</small>
+            </div>
+        </div>
+
+        <div class="filter-bar mb-4">
+            <div class="d-flex flex-wrap gap-2 mb-3" id="mhsQuickFilterPills">
+                <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold btn-brand mhs-filter-pill" data-pill="all">
+                    <i class="bi bi-grid-fill me-1"></i>Semua Event
+                </button>
+                <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold btn-outline-secondary mhs-filter-pill" data-pill="free">
+                    <i class="bi bi-ticket-perforated me-1"></i>Gratis
+                </button>
+                <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold btn-outline-secondary mhs-filter-pill" data-pill="paid">
+                    <i class="bi bi-cash-coin me-1"></i>Berbayar (HTM)
+                </button>
+                <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold btn-outline-secondary mhs-filter-pill" data-pill="available">
+                    <i class="bi bi-check-circle me-1"></i>Kuota Tersedia
+                </button>
+            </div>
+            <div class="row g-2 align-items-center">
+                <div class="col-md-5">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-transparent border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                        <input type="search" id="eventSearch" class="form-control border-start-0 ps-0" placeholder="Cari judul atau lokasi event...">
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-4">
+                    <select id="eventTicketType" class="form-select form-select-sm" aria-label="Filter jenis tiket">
+                        <option value="">Semua Jenis Tiket</option>
+                        <option value="free">Gratis</option>
+                        <option value="paid">Berbayar</option>
+                    </select>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <select id="eventQuotaStatus" class="form-select form-select-sm" aria-label="Filter status kuota">
+                        <option value="">Semua Kuota</option>
+                        <option value="available">Kuota Tersedia</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div id="eventsGrid" class="row g-4">
+            <div class="col-12 text-center py-5 text-muted">
+                <div class="spinner-border spinner-border-sm text-primary me-2"></div>Memuat daftar event...
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 2: Tiket Saya (Boarding Pass / Physical Digital Ticket) -->
+    <div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h2 class="h5 fw-bold mb-1"><i class="bi bi-ticket-perforated-fill text-success me-2"></i>Tiket Saya</h2>
+                <small class="text-muted">Tunjukkan boarding pass QR Code di bawah ini kepada Panitia saat registrasi ulang di lokasi acara.</small>
+            </div>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2 fw-semibold" id="myTicketCount">0 Tiket</span>
+        </div>
+
+        <div id="myTicketsGrid" class="row g-4">
+            <div class="col-12 text-center py-5 text-muted">
+                <div class="spinner-border spinner-border-sm text-success me-2"></div>Memuat tiket Anda...
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Pembayaran & Upload Bukti Transfer (Event Berbayar) -->
+<div class="modal fade" id="paidClaimModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+            <div class="modal-header border-bottom bg-light">
+                <h5 class="modal-title fw-bold font-display"><i class="bi bi-wallet2 text-primary me-2"></i>Pembayaran E-Ticket</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="paidClaimForm">
+                <div class="modal-body p-4">
+                    <input type="hidden" id="paidEventId">
+                    <div class="mb-3">
+                        <div class="small text-muted">Event Dipilih</div>
+                        <div class="fw-bold text-dark" id="paidEventTitle">-</div>
+                        <span class="badge badge-amber rounded-pill mt-1" id="paidEventPrice">-</span>
+                    </div>
+                    <div class="bg-light border rounded-3 p-3 mb-3">
+                        <div class="small fw-semibold text-primary mb-1"><i class="bi bi-bank me-1"></i>Instruksi Transfer / Rekening Panitia</div>
+                        <div class="small text-dark" id="paidEventPaymentInfo" style="white-space: pre-line;">-</div>
+                    </div>
+                    <div id="paidClaimAlert" class="alert alert-danger d-none small rounded-3"></div>
+                    <div class="mb-2">
+                        <label for="paymentProofInput" class="form-label small fw-semibold text-secondary">Unggah Bukti Transfer (JPG/PNG/WEBP, maks. 2 MB)</label>
+                        <input type="file" id="paymentProofInput" class="form-control form-control-modern" accept="image/jpeg,image/png,image/webp" required>
+                    </div>
+                    <div class="form-text small">Kuota kursi Anda langsung diamankan saat bukti bayar dikirim. QR Code aktif setelah diverifikasi panitia.</div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" id="btnSubmitPaidClaim" class="btn btn-brand px-4">
+                        <i class="bi bi-upload me-1"></i>Kirim Bukti &amp; Booking Tiket
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Perbesar QR Code -->
+<div class="modal fade" id="qrModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+            <div class="modal-header border-bottom bg-light">
+                <h5 class="modal-title fw-bold font-display" id="qrModalTitle">QR Code E-Ticket</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center py-4 px-4">
+                <div id="qrModalCanvas" class="qr-wrapper mb-3"></div>
+                <div class="small text-muted text-uppercase fw-semibold mb-1" style="letter-spacing: 0.06em;">Kode Unik Tiket</div>
+                <div class="fw-bold ticket-code-mono user-select-all bg-light border rounded-3 py-2 px-3 d-inline-block mb-3" id="qrModalCode">-</div>
+                <div>
+                    <span class="badge rounded-pill px-3 py-2" id="qrModalStatus">-</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    const user = await window.CampusApi.requireRole('mahasiswa');
+    if (!user) return;
+
+    document.getElementById('studentGreeting').textContent = user.name;
+    document.getElementById('studentNim').textContent = `NIM: ${user.nim || '-'}`;
+
+    let claimedEventIds = new Set();
+    let eventsById = new Map();
+    let qrModalInstance = new bootstrap.Modal(document.getElementById('qrModal'));
+    let paidClaimModalInstance = new bootstrap.Modal(document.getElementById('paidClaimModal'));
+
+    function showFeedback(message, type) {
+        const box = document.getElementById('claimFeedback');
+        box.className = `alert alert-${type} alert-dismissible fade show mb-4 rounded-4 shadow-sm`;
+        box.innerHTML = `
+            ${window.CampusApi.escapeHtml(message)}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+    }
+
+    async function loadMyTickets() {
+        const container = document.getElementById('myTicketsGrid');
+        const { ok, payload } = await window.CampusApi.request('/api/my-tickets');
+
+        if (!ok) {
+            container.innerHTML = `<div class="col-12"><div class="alert alert-danger rounded-4 mb-0">${window.CampusApi.escapeHtml(payload?.message || 'Gagal memuat tiket.')}</div></div>`;
+            return;
+        }
+
+        const tickets = payload?.data || [];
+        claimedEventIds = new Set(tickets.map(t => t.event_id));
+        document.getElementById('myTicketCount').textContent = `${tickets.length} Tiket`;
+
+        if (tickets.length === 0) {
+            container.innerHTML = `
+                <div class="col-12">
+                    <div class="card-elevated text-center py-5 px-3 text-muted">
+                        <i class="bi bi-ticket-detailed display-5 text-secondary opacity-50 mb-3 d-block"></i>
+                        <div class="fw-semibold text-dark mb-1">Belum ada E-Ticket</div>
+                        <div class="small">Pilih event kampus di atas dan klik <strong>Klaim E-Ticket</strong> untuk mendapatkan boarding pass digital Anda.</div>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = tickets.map(ticket => {
+            const isCheckedIn = ticket.status === 'CHECKED_IN';
+            const isPending = ticket.status === 'PENDING_VERIFICATION';
+            const isRejected = ticket.status === 'REJECTED';
+            const isQrReady = ticket.status === 'CLAIMED' || isCheckedIn;
+
+            let cardStateClass = 'boarding-pass-active';
+            if (isCheckedIn) cardStateClass = 'boarding-pass-checked';
+            else if (isPending) cardStateClass = 'border-start border-4 border-warning';
+            else if (isRejected) cardStateClass = 'border-start border-4 border-danger';
+
+            let statusBadge = '<span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1"><i class="bi bi-ticket-detailed-fill me-1"></i>Tiket Aktif</span>';
+            if (isCheckedIn) {
+                statusBadge = '<span class="badge badge-emerald rounded-pill px-3 py-1"><i class="bi bi-patch-check-fill me-1"></i>Sudah Check-In</span>';
+            } else if (isPending) {
+                statusBadge = '<span class="badge badge-amber rounded-pill px-3 py-1"><i class="bi bi-hourglass-split me-1"></i>Menunggu Konfirmasi Panitia</span>';
+            } else if (isRejected) {
+                statusBadge = '<span class="badge badge-rose rounded-pill px-3 py-1"><i class="bi bi-x-octagon-fill me-1"></i>Pembayaran Ditolak</span>';
+            }
+
+            const qrStubHtml = isQrReady
+                ? `
+                    <div class="qr-wrapper mb-2" id="qr-ticket-${ticket.id}"></div>
+                    <div class="text-muted text-uppercase fw-semibold mb-1" style="font-size: 0.65rem; letter-spacing: 0.08em;">
+                        Kode Tiket
+                    </div>
+                    <div class="d-flex align-items-center justify-content-center gap-1 bg-white border rounded-3 px-2 py-1 mb-2 w-100">
+                        <code class="ticket-code-mono text-dark fw-semibold text-truncate" style="font-size: 0.72rem; max-width: 130px;" title="${window.CampusApi.escapeHtml(ticket.ticket_code)}">${window.CampusApi.escapeHtml(ticket.ticket_code)}</code>
+                        <button type="button" class="btn btn-link btn-sm text-secondary p-0 px-1 btn-copy-code" data-code="${window.CampusApi.escapeHtml(ticket.ticket_code)}" title="Salin Kode">
+                            <i class="bi bi-clipboard"></i>
+                        </button>
+                    </div>
+                    <button type="button" class="btn btn-outline-secondary btn-sm w-100 rounded-3 btn-zoom-qr"
+                        data-code="${window.CampusApi.escapeHtml(ticket.ticket_code)}"
+                        data-title="${window.CampusApi.escapeHtml(ticket.event?.title || 'Event')}"
+                        data-status="${window.CampusApi.escapeHtml(ticket.status)}">
+                        <i class="bi bi-arrows-fullscreen me-1"></i>Perbesar QR
+                    </button>
+                `
+                : `
+                    <div class="rounded-4 bg-white border p-3 text-center mb-2" style="width: 132px; height: 132px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                        <i class="bi ${isRejected ? 'bi-x-octagon text-danger' : 'bi-lock-fill text-warning'} fs-1 mb-1"></i>
+                        <div class="text-muted fw-semibold" style="font-size: 0.7rem;">${isRejected ? 'QR Nonaktif' : 'QR Terkunci'}</div>
+                    </div>
+                    <div class="small text-muted text-center" style="font-size: 0.74rem;">
+                        ${isRejected
+                            ? 'Pembayaran tidak disetujui.'
+                            : 'QR Code aktif setelah pembayaran disetujui panitia.'}
+                    </div>
+                `;
+
+            return `
+                <div class="col-xl-6">
+                    <div class="boarding-pass ${cardStateClass} h-100 d-flex flex-column flex-sm-row">
+                        <!-- Bagian Kiri: Informasi Acara -->
+                        <div class="p-4 flex-grow-1 d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                    ${statusBadge}
+                                    ${window.CampusApi.ticketPriceBadge(ticket.event?.price)}
+                                </div>
+                                <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size: 0.68rem; letter-spacing: 0.08em;">
+                                    E-Ticket Boarding Pass
+                                </div>
+                                <h5 class="fw-bold text-dark mb-3">${window.CampusApi.escapeHtml(ticket.event?.title || 'Event Kampus')}</h5>
+                                <div class="d-flex flex-column gap-2 small text-secondary mb-3">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <i class="bi bi-calendar-event text-primary"></i>
+                                        <span>${window.CampusApi.formatDate(ticket.event?.event_date)}</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <i class="bi bi-geo-alt-fill text-danger"></i>
+                                        <span>${window.CampusApi.escapeHtml(ticket.event?.location || '-')}</span>
+                                    </div>
+                                </div>
+                                ${isRejected && ticket.rejection_reason ? `
+                                    <div class="alert alert-danger py-2 px-3 small rounded-3 mb-3">
+                                        <strong>Alasan Penolakan:</strong> ${window.CampusApi.escapeHtml(ticket.rejection_reason)}
+                                    </div>
+                                ` : ''}
+                            </div>
+
+                            <div class="pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div class="small text-muted">
+                                    ${isCheckedIn
+                                        ? `<span class="text-success fw-semibold"><i class="bi bi-check-circle-fill me-1"></i>Terverifikasi: ${window.CampusApi.formatDate(ticket.checked_in_at)}</span>`
+                                        : `<span><i class="bi bi-clock me-1"></i>Diklaim: ${window.CampusApi.formatDate(ticket.claimed_at)}</span>`}
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    ${isQrReady ? `
+                                        <button type="button" class="btn btn-outline-primary btn-sm rounded-3 px-3 btn-print-ticket"
+                                            data-code="${window.CampusApi.escapeHtml(ticket.ticket_code)}"
+                                            data-title="${window.CampusApi.escapeHtml(ticket.event?.title || 'Event Kampus')}"
+                                            data-organizer="${window.CampusApi.escapeHtml(ticket.event?.organizer_name || 'Panitia Kampus')}"
+                                            data-date="${window.CampusApi.escapeHtml(window.CampusApi.formatDate(ticket.event?.event_date))}"
+                                            data-location="${window.CampusApi.escapeHtml(ticket.event?.location || '-')}"
+                                            data-status="${window.CampusApi.escapeHtml(ticket.status)}">
+                                            <i class="bi bi-printer me-1"></i>Cetak / Simpan PDF
+                                        </button>
+                                    ` : ''}
+                                    ${(isCheckedIn || isRejected) ? '' : `
+                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-3 px-3 btn-cancel-ticket"
+                                            data-id="${ticket.id}"
+                                            data-title="${window.CampusApi.escapeHtml(ticket.event?.title || 'Event Kampus')}">
+                                            <i class="bi bi-x-circle me-1"></i>Batalkan Tiket
+                                        </button>
+                                    `}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bagian Kanan: QR Stub dengan Garis Putus-putus & Ticket Notch -->
+                        <div class="boarding-pass-stub p-3 p-sm-4 d-flex flex-column align-items-center justify-content-center text-center">
+                            ${qrStubHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        tickets.forEach(ticket => {
+            if (ticket.status !== 'CLAIMED' && ticket.status !== 'CHECKED_IN') return;
+            const el = document.getElementById(`qr-ticket-${ticket.id}`);
+            if (el) {
+                el.innerHTML = '';
+                new QRCode(el, {
+                    text: ticket.ticket_code,
+                    width: 112,
+                    height: 112,
+                    correctLevel: QRCode.CorrectLevel.M,
+                });
+            }
+        });
+
+        container.querySelectorAll('.btn-copy-code').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                await navigator.clipboard.writeText(btn.dataset.code);
+                window.CampusApi.showToast('Kode tiket disalin ke clipboard.', 'success');
+            });
+        });
+
+        container.querySelectorAll('.btn-cancel-ticket').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const confirmed = confirm(`Yakin ingin membatalkan tiket untuk "${btn.dataset.title}"? Kuota event akan dikembalikan dan Anda dapat mengklaim ulang tiket.`);
+
+                if (!confirmed) return;
+
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Membatalkan...';
+
+                const { ok, payload } = await window.CampusApi.request(`/api/tickets/${btn.dataset.id}/cancel`, {
+                    method: 'POST',
+                });
+
+                if (ok) {
+                    showFeedback(payload?.message || 'Tiket berhasil dibatalkan.', 'success');
+                    window.CampusApi.showToast('Tiket berhasil dibatalkan.', 'success');
+                } else {
+                    showFeedback(payload?.message || 'Tiket tidak dapat dibatalkan.', 'danger');
+                    window.CampusApi.showToast(payload?.message || 'Pembatalan gagal.', 'danger');
+                }
+
+                await refreshAll();
+            });
+        });
+
+        container.querySelectorAll('.btn-print-ticket').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const printArea = document.getElementById('ticketPrintArea');
+                if (!printArea) return;
+
+                const currentUser = window.CampusApi.getUser();
+                printArea.innerHTML = `
+                    <div style="max-width: 720px; margin: 0 auto; border: 2px solid #1e3a8a; border-radius: 16px; overflow: hidden; font-family: 'Inter', sans-serif;">
+                        <div style="background: #1e3a8a; color: #ffffff; padding: 20px 28px; display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <div style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8;">CampusEvent E-Ticket</div>
+                                <div style="font-size: 22px; font-weight: 800; margin-top: 4px;">${window.CampusApi.escapeHtml(btn.dataset.title)}</div>
+                                <div style="font-size: 13px; margin-top: 4px; opacity: 0.9;">Penyelenggara: ${window.CampusApi.escapeHtml(btn.dataset.organizer)}</div>
+                            </div>
+                            <div style="background: #ffffff; color: #1e3a8a; padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 12px;">
+                                ${btn.dataset.status === 'CHECKED_IN' ? 'SUDAH CHECK-IN' : 'TIKET AKTIF'}
+                            </div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; gap: 24px; padding: 28px; align-items: center;">
+                            <div style="flex: 1;">
+                                <div style="margin-bottom: 14px;">
+                                    <div style="font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 600;">Nama Peserta</div>
+                                    <div style="font-size: 16px; font-weight: 700; color: #0f172a;">${window.CampusApi.escapeHtml(currentUser?.name || '-')}</div>
+                                    <div style="font-size: 13px; color: #475569;">NIM: ${window.CampusApi.escapeHtml(currentUser?.nim || '-')}</div>
+                                </div>
+                                <div style="margin-bottom: 14px;">
+                                    <div style="font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 600;">Jadwal Acara</div>
+                                    <div style="font-size: 14px; font-weight: 600; color: #0f172a;">${window.CampusApi.escapeHtml(btn.dataset.date)}</div>
+                                </div>
+                                <div style="margin-bottom: 14px;">
+                                    <div style="font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 600;">Lokasi</div>
+                                    <div style="font-size: 14px; font-weight: 600; color: #0f172a;">${window.CampusApi.escapeHtml(btn.dataset.location)}</div>
+                                </div>
+                                <div>
+                                    <div style="font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 600;">Kode Tiket</div>
+                                    <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: #1e3a8a; margin-top: 2px;">${window.CampusApi.escapeHtml(btn.dataset.code)}</div>
+                                </div>
+                            </div>
+                            <div style="text-align: center; border-left: 2px dashed #cbd5e1; padding-left: 24px;">
+                                <div id="printQrCanvas" style="display: inline-block; padding: 10px; border: 1px solid #e2e8f0; border-radius: 12px;"></div>
+                                <div style="font-size: 11px; color: #64748b; margin-top: 8px;">Scan QR ini saat registrasi ulang</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                const qrTarget = document.getElementById('printQrCanvas');
+                if (qrTarget) {
+                    new QRCode(qrTarget, {
+                        text: btn.dataset.code,
+                        width: 180,
+                        height: 180,
+                        correctLevel: QRCode.CorrectLevel.H,
+                    });
+                }
+
+                document.body.classList.add('printing-ticket');
+                const cleanup = () => {
+                    document.body.classList.remove('printing-ticket');
+                    window.removeEventListener('afterprint', cleanup);
+                };
+                window.addEventListener('afterprint', cleanup);
+                setTimeout(() => window.print(), 150);
+            });
+        });
+
+        container.querySelectorAll('.btn-zoom-qr').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const canvasEl = document.getElementById('qrModalCanvas');
+                canvasEl.innerHTML = '';
+                new QRCode(canvasEl, {
+                    text: btn.dataset.code,
+                    width: 220,
+                    height: 220,
+                    correctLevel: QRCode.CorrectLevel.H,
+                });
+                document.getElementById('qrModalTitle').textContent = btn.dataset.title;
+                document.getElementById('qrModalCode').textContent = btn.dataset.code;
+                const badge = document.getElementById('qrModalStatus');
+                badge.textContent = btn.dataset.status === 'CHECKED_IN' ? 'Sudah Check-In' : 'Tiket Aktif';
+                badge.className = `badge rounded-pill px-3 py-2 ${btn.dataset.status === 'CHECKED_IN' ? 'badge-emerald' : 'bg-primary'}`;
+                qrModalInstance.show();
+            });
+        });
+    }
+
+    function buildEventQuery() {
+        const params = new URLSearchParams();
+        const search = document.getElementById('eventSearch').value.trim();
+        const ticketType = document.getElementById('eventTicketType').value;
+        const quotaStatus = document.getElementById('eventQuotaStatus').value;
+
+        if (search) params.set('search', search);
+        if (ticketType) params.set('ticket_type', ticketType);
+        if (quotaStatus) params.set('quota_status', quotaStatus);
+
+        const query = params.toString();
+
+        return query ? `?${query}` : '';
+    }
+
+    async function loadEvents() {
+        const container = document.getElementById('eventsGrid');
+        const query = buildEventQuery();
+        const { ok, payload } = await window.CampusApi.request(`/api/events${query}`);
+
+        if (!ok) {
+            container.innerHTML = `<div class="col-12"><div class="alert alert-danger rounded-4 mb-0">${window.CampusApi.escapeHtml(payload?.message || 'Gagal memuat event.')}</div></div>`;
+            return;
+        }
+
+        const items = payload?.data?.items || [];
+        eventsById = new Map(items.map(ev => [String(ev.id), ev]));
+        if (items.length === 0) {
+            container.innerHTML = `
+                <div class="col-12">
+                    <div class="card-elevated text-center py-5 text-muted">
+                        <i class="bi bi-search display-6 opacity-50 mb-2 d-block"></i>
+                        Tidak ada event ditemukan untuk filter saat ini.
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = items.map(ev => {
+            const isSoldOut = ev.available_quota <= 0;
+            const alreadyClaimed = claimedEventIds.has(ev.id);
+            const pct = ev.total_quota > 0 ? Math.round((ev.available_quota / ev.total_quota) * 100) : 0;
+            const barClass = window.CampusApi.quotaBarClass(ev.available_quota, ev.total_quota);
+            const bannerClass = window.CampusApi.eventBannerClass(ev.id);
+            const bannerStyle = ev.banner_image_url
+                ? `style="height: 156px; background-image: linear-gradient(180deg, rgba(15,23,42,0.22) 0%, rgba(15,23,42,0.72) 100%), url('${window.CampusApi.escapeHtml(ev.banner_image_url)}'); background-size: cover; background-position: center;"`
+                : '';
+            const statusLabels = {
+                DRAFT: 'Draf',
+                PUBLISHED: 'Dibuka',
+                CLOSED: 'Ditutup',
+                CANCELLED: 'Dibatalkan',
+            };
+            const statusLabel = statusLabels[ev.status] || ev.status;
+
+            let btnHtml = `<button type="button" class="btn btn-brand w-100 py-2 btn-claim-ticket" data-event-id="${ev.id}">
+                <i class="bi bi-ticket-perforated me-1"></i>Klaim E-Ticket
+            </button>`;
+
+            if (alreadyClaimed) {
+                btnHtml = `<button type="button" class="btn btn-outline-success w-100 py-2 rounded-3 fw-semibold" disabled>
+                    <i class="bi bi-check2-circle me-1"></i>Sudah Diklaim
+                </button>`;
+            } else if (isSoldOut) {
+                btnHtml = `<button type="button" class="btn btn-outline-danger w-100 py-2 rounded-3 fw-semibold" disabled>
+                    <i class="bi bi-x-circle me-1"></i>Kuota Habis (0/${ev.total_quota})
+                </button>`;
+            }
+
+            return `
+                <div class="col-md-6 col-lg-4">
+                    <div class="event-card h-100 d-flex flex-column">
+                        <div class="event-card-banner ${ev.banner_image_url ? '' : bannerClass}" ${bannerStyle}>
+                            <div class="d-flex justify-content-between align-items-start gap-2 position-relative" style="z-index: 1;">
+                                ${window.CampusApi.ticketPriceBadge(ev.price)}
+                                <span class="badge badge-glass-light rounded-pill px-2 py-1 fw-semibold">${window.CampusApi.escapeHtml(statusLabel)}</span>
+                            </div>
+                            <div class="position-relative" style="z-index: 1;">
+                                <span class="badge ${isSoldOut ? 'badge-rose' : 'bg-dark bg-opacity-50 text-white'} rounded-pill px-2 py-1 small">
+                                    <i class="bi ${isSoldOut ? 'bi-x-circle' : 'bi-people-fill'} me-1"></i>
+                                    ${isSoldOut ? 'Kuota Habis' : `Sisa ${ev.available_quota} / ${ev.total_quota}`}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="p-4 d-flex flex-column flex-grow-1">
+                            <div class="d-flex align-items-center gap-1 small fw-semibold text-primary mb-1">
+                                <i class="bi bi-building"></i>
+                                <span>${window.CampusApi.escapeHtml(ev.organizer_name || ev.user?.name || ev.creator?.name || 'Panitia Kampus')}</span>
+                            </div>
+                            <h5 class="h6 fw-bold mb-2 text-dark">${window.CampusApi.escapeHtml(ev.title)}</h5>
+                            <p class="small text-muted flex-grow-1 mb-3">${window.CampusApi.escapeHtml(ev.description || 'Tidak ada deskripsi.')}</p>
+                            <div class="d-flex flex-column gap-2 small text-secondary mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="bi bi-calendar-event text-primary"></i>
+                                    <span>${window.CampusApi.formatDate(ev.event_date)}</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="bi bi-geo-alt-fill text-danger"></i>
+                                    <span>${window.CampusApi.escapeHtml(ev.location)}</span>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="text-muted">Sisa Kuota</span>
+                                    <span class="fw-semibold ${isSoldOut ? 'text-danger' : 'text-dark'}">${pct}%</span>
+                                </div>
+                                <div class="quota-progress">
+                                    <div class="progress-bar ${barClass}" style="width: ${pct}%; height: 100%;"></div>
+                                </div>
+                            </div>
+                            ${btnHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        container.querySelectorAll('.btn-claim-ticket').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const eventId = btn.dataset.eventId;
+                const ev = eventsById.get(String(eventId));
+
+                if (ev && Number(ev.price) > 0) {
+                    document.getElementById('paidClaimAlert').classList.add('d-none');
+                    document.getElementById('paidClaimForm').reset();
+                    document.getElementById('paidEventId').value = ev.id;
+                    document.getElementById('paidEventTitle').textContent = ev.title;
+                    document.getElementById('paidEventPrice').textContent = `HTM ${window.CampusApi.formatRupiah(ev.price)}`;
+                    document.getElementById('paidEventPaymentInfo').textContent = ev.payment_info || 'Hubungi panitia penyelenggara untuk informasi rekening pembayaran.';
+                    paidClaimModalInstance.show();
+                    return;
+                }
+
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Mengklaim...';
+
+                const { ok, payload } = await window.CampusApi.request(`/api/events/${eventId}/claim`, {
+                    method: 'POST',
+                });
+
+                if (ok) {
+                    const code = payload?.data?.ticket_code || '';
+                    showFeedback(`Berhasil! E-ticket diklaim dengan kode: ${code}`, 'success');
+                    window.CampusApi.showToast('E-ticket berhasil diklaim!', 'success');
+                } else {
+                    showFeedback(payload?.message || 'Tiket tidak dapat diklaim saat ini.', 'danger');
+                    window.CampusApi.showToast(payload?.message || 'Klaim gagal.', 'danger');
+                }
+
+                await refreshAll();
+            });
+        });
+    }
+
+    document.getElementById('paidClaimForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const alertBox = document.getElementById('paidClaimAlert');
+        const btn = document.getElementById('btnSubmitPaidClaim');
+        const fileInput = document.getElementById('paymentProofInput');
+        const eventId = document.getElementById('paidEventId').value;
+
+        alertBox.classList.add('d-none');
+
+        if (!fileInput.files || fileInput.files.length === 0) {
+            alertBox.textContent = 'Silakan pilih file gambar bukti transfer terlebih dahulu.';
+            alertBox.classList.remove('d-none');
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Mengunggah...';
+
+        const formData = new FormData();
+        formData.append('payment_proof', fileInput.files[0]);
+
+        const { ok, payload } = await window.CampusApi.request(`/api/events/${eventId}/claim`, {
+            method: 'POST',
+            body: formData,
+        });
+
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-upload me-1"></i>Kirim Bukti &amp; Booking Tiket';
+
+        if (!ok) {
+            const errs = payload?.errors ? Object.values(payload.errors).flat().join(' ') : '';
+            alertBox.textContent = `${payload?.message || 'Gagal mengirim bukti pembayaran.'} ${errs}`.trim();
+            alertBox.classList.remove('d-none');
+            return;
+        }
+
+        paidClaimModalInstance.hide();
+        showFeedback(payload?.message || 'Bukti pembayaran berhasil dikirim. Menunggu verifikasi panitia.', 'warning');
+        window.CampusApi.showToast('Bukti transfer terkirim! Menunggu verifikasi panitia.', 'success');
+        await refreshAll();
+    });
+
+    async function refreshAll() {
+        await loadMyTickets();
+        await loadEvents();
+    }
+
+    function syncMhsPills() {
+        const ticketType = document.getElementById('eventTicketType').value;
+        const quotaStatus = document.getElementById('eventQuotaStatus').value;
+        let activePill = 'all';
+        if (quotaStatus === 'available' && !ticketType) activePill = 'available';
+        else if (ticketType === 'free') activePill = 'free';
+        else if (ticketType === 'paid') activePill = 'paid';
+
+        document.querySelectorAll('.mhs-filter-pill').forEach(btn => {
+            const isActive = btn.dataset.pill === activePill;
+            btn.classList.toggle('btn-brand', isActive);
+            btn.classList.toggle('btn-outline-secondary', !isActive);
+        });
+    }
+
+    document.querySelectorAll('.mhs-filter-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const pill = btn.dataset.pill;
+            const tt = document.getElementById('eventTicketType');
+            const qs = document.getElementById('eventQuotaStatus');
+            if (pill === 'all') {
+                tt.value = '';
+                qs.value = '';
+            } else if (pill === 'free') {
+                tt.value = 'free';
+                qs.value = '';
+            } else if (pill === 'paid') {
+                tt.value = 'paid';
+                qs.value = '';
+            } else if (pill === 'available') {
+                tt.value = '';
+                qs.value = 'available';
+            }
+            syncMhsPills();
+            loadEvents();
+        });
+    });
+
+    document.getElementById('btnReloadAll').addEventListener('click', refreshAll);
+    document.getElementById('eventTicketType').addEventListener('change', () => {
+        syncMhsPills();
+        loadEvents();
+    });
+    document.getElementById('eventQuotaStatus').addEventListener('change', () => {
+        syncMhsPills();
+        loadEvents();
+    });
+
+    let debounce;
+    document.getElementById('eventSearch').addEventListener('input', () => {
+        clearTimeout(debounce);
+        debounce = setTimeout(loadEvents, 300);
+    });
+
+    await refreshAll();
+});
+</script>
+@endpush

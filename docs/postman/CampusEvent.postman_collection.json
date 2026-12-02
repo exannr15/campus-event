@@ -1,0 +1,759 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+    "name": "Campus Event & Ticket System API",
+    "description": "Koleksi REST API lengkap untuk Campus Event & Ticket System (Laravel 13 + Sanctum + MySQL InnoDB). Impor bersama CampusEvent_Local.postman_environment.json untuk auto-save token, event_id, ticket_id, dan ticket_code.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. Autentikasi (Auth)",
+      "item": [
+        {
+          "name": "Register Mahasiswa (Valid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi Santoso\",\n  \"email\": \"budi.postman@gmail.com\",\n  \"role\": \"mahasiswa\",\n  \"university\": \"Universitas Nusantara\",\n  \"nim\": \"20269901\",\n  \"phone\": \"081234569901\",\n  \"password\": \"Password123\",\n  \"password_confirmation\": \"Password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": ["{{base_url}}"],
+              "path": ["register"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const token = res?.data?.token || res?.token;",
+                  "if (pm.response.code === 201 && token) {",
+                  "    pm.environment.set('mahasiswa_token', token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register Panitia (Valid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Dewi Lestari\",\n  \"email\": \"dewi.panitia@gmail.com\",\n  \"role\": \"panitia\",\n  \"organization_name\": \"BEM Fakultas Ilmu Komputer\",\n  \"password\": \"Password123\",\n  \"password_confirmation\": \"Password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": ["{{base_url}}"],
+              "path": ["register"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const token = res?.data?.token || res?.token;",
+                  "if (pm.response.code === 201 && token) {",
+                  "    pm.environment.set('panitia_token', token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Panitia (Auto-Save panitia_token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"panitia@gmail.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": ["{{base_url}}"],
+              "path": ["login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login Panitia berhasil (200 OK)', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "const token = res?.data?.token || res?.token;",
+                  "if (token) {",
+                  "    pm.environment.set('panitia_token', token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Mahasiswa (Auto-Save mahasiswa_token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"mahasiswa1@gmail.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": ["{{base_url}}"],
+              "path": ["login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login Mahasiswa berhasil (200 OK)', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "const token = res?.data?.token || res?.token;",
+                  "if (token) {",
+                  "    pm.environment.set('mahasiswa_token', token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Current User (/me)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{mahasiswa_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/me",
+              "host": ["{{base_url}}"],
+              "path": ["me"]
+            }
+          }
+        },
+        {
+          "name": "Logout Mahasiswa (Revoke Token)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{mahasiswa_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": ["{{base_url}}"],
+              "path": ["logout"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Profil & Kata Sandi (Profile)",
+      "item": [
+        {
+          "name": "Get Profil Saya",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{mahasiswa_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile",
+              "host": ["{{base_url}}"],
+              "path": ["profile"]
+            }
+          }
+        },
+        {
+          "name": "Update Profil Mahasiswa",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{mahasiswa_token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mahasiswa Satu\",\n  \"university\": \"Universitas Nusantara\",\n  \"phone\": \"081234567890\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/profile",
+              "host": ["{{base_url}}"],
+              "path": ["profile"]
+            }
+          }
+        },
+        {
+          "name": "Ubah Kata Sandi",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{mahasiswa_token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"password123\",\n  \"password\": \"NewPass123\",\n  \"password_confirmation\": \"NewPass123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/profile/password",
+              "host": ["{{base_url}}"],
+              "path": ["profile", "password"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Katalog Event Publik",
+      "item": [
+        {
+          "name": "Daftar Semua Event (Katalog)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/events",
+              "host": ["{{base_url}}"],
+              "path": ["events"]
+            }
+          }
+        },
+        {
+          "name": "Cari & Filter Event (Gratis & Kuota Tersedia)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/events?search=Konser&ticket_type=free&quota_status=available",
+              "host": ["{{base_url}}"],
+              "path": ["events"],
+              "query": [
+                { "key": "search", "value": "Konser" },
+                { "key": "ticket_type", "value": "free" },
+                { "key": "quota_status", "value": "available" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detail Event",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Manajemen Event Panitia (Multi-Tenancy)",
+      "item": [
+        {
+          "name": "Daftar Event Milik Panitia",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{panitia_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/panitia/events",
+              "host": ["{{base_url}}"],
+              "path": ["panitia", "events"]
+            }
+          }
+        },
+        {
+          "name": "Buat Event Gratis (Auto-Save event_id)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{panitia_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Seminar Arsitektur Sistem 2026\",\n  \"description\": \"Membahas Arsitektur 3-Tier dan Pessimistic Locking pada MySQL InnoDB.\",\n  \"event_date\": \"2026-12-20 09:00:00\",\n  \"location\": \"Auditorium Utama Kampus\",\n  \"total_quota\": 50,\n  \"price\": 0\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/events",
+              "host": ["{{base_url}}"],
+              "path": ["events"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Event gratis berhasil dibuat (201 Created)', () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "if (res?.data?.id) {",
+                  "    pm.environment.set('event_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buat Event Berbayar HTM (Auto-Save paid_event_id)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{panitia_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Workshop Full-Stack Laravel Pro\",\n  \"description\": \"Pelatihan intensif Laravel REST API & Concurrency Testing.\",\n  \"event_date\": \"2026-12-25 13:00:00\",\n  \"location\": \"Lab Komputer Fakultas Ilmu Komputer\",\n  \"total_quota\": 20,\n  \"price\": 50000,\n  \"payment_info\": \"BCA 1234567890 a.n. BEM Universitas / DANA 081234560001\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/events",
+              "host": ["{{base_url}}"],
+              "path": ["events"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Event berbayar berhasil dibuat (201 Created)', () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "if (res?.data?.id) {",
+                  "    pm.environment.set('paid_event_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Event & Kuota",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{panitia_token}}", "type": "string" }]
+            },
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"total_quota\": 60\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Daftar Peserta Event",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{panitia_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}/tickets",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}", "tickets"]
+            }
+          }
+        },
+        {
+          "name": "Export Laporan Peserta ke CSV",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{panitia_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}/export-csv",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}", "export-csv"]
+            }
+          }
+        },
+        {
+          "name": "Hapus / Batalkan Event",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{panitia_token}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Klaim E-Ticket & Pembatalan (Mahasiswa)",
+      "item": [
+        {
+          "name": "Klaim E-Ticket Event Gratis (Auto-Save ticket_id & ticket_code)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{mahasiswa_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}/claim",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}", "claim"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (pm.response.code === 201 && res?.data) {",
+                  "    pm.environment.set('ticket_id', String(res.data.id));",
+                  "    pm.environment.set('ticket_code', String(res.data.ticket_code));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Klaim E-Ticket Event Berbayar (Upload Bukti Transfer)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{mahasiswa_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "payment_proof",
+                  "type": "file",
+                  "src": "",
+                  "description": "Pilih file gambar bukti transfer (JPG/PNG/WEBP, maks. 2 MB)"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/events/{{paid_event_id}}/claim",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{paid_event_id}}", "claim"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (pm.response.code === 201 && res?.data) {",
+                  "    pm.environment.set('ticket_id', String(res.data.id));",
+                  "    pm.environment.set('ticket_code', String(res.data.ticket_code));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daftar Tiket Saya (/my-tickets)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{mahasiswa_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/my-tickets",
+              "host": ["{{base_url}}"],
+              "path": ["my-tickets"]
+            }
+          }
+        },
+        {
+          "name": "Detail Tiket Saya",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{mahasiswa_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tickets/{{ticket_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["tickets", "{{ticket_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Batalkan Tiket (Restore Kuota +1)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{mahasiswa_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tickets/{{ticket_id}}/cancel",
+              "host": ["{{base_url}}"],
+              "path": ["tickets", "{{ticket_id}}", "cancel"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Verifikasi Pembayaran & Check-In QR (Panitia)",
+      "item": [
+        {
+          "name": "Daftar Pembayaran Menunggu Verifikasi",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{panitia_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/panitia/pending-payments",
+              "host": ["{{base_url}}"],
+              "path": ["panitia", "pending-payments"]
+            }
+          }
+        },
+        {
+          "name": "Setujui Pembayaran (Approve -> CLAIMED)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{panitia_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"approve\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/tickets/{{ticket_id}}/verify-payment",
+              "host": ["{{base_url}}"],
+              "path": ["tickets", "{{ticket_id}}", "verify-payment"]
+            }
+          }
+        },
+        {
+          "name": "Tolak Pembayaran (Reject -> Restore Kuota +1)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{panitia_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"reject\",\n  \"rejection_reason\": \"Nominal transfer tidak sesuai HTM.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/tickets/{{ticket_id}}/verify-payment",
+              "host": ["{{base_url}}"],
+              "path": ["tickets", "{{ticket_id}}", "verify-payment"]
+            }
+          }
+        },
+        {
+          "name": "Validasi Check-In QR (Scan Pertama -> 200 OK)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{panitia_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticket_code\": \"{{ticket_code}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/tickets/check-in",
+              "host": ["{{base_url}}"],
+              "path": ["tickets", "check-in"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Check-in QR pertama sukses (200 OK)', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Validasi Check-In QR Ulang (Double-Scan -> 409 Conflict)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{panitia_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticket_code\": \"{{ticket_code}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/tickets/check-in",
+              "host": ["{{base_url}}"],
+              "path": ["tickets", "check-in"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Scan ulang ditolak (409 Conflict)', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
