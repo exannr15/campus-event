@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Enums\EventOrganizerRole;
 use App\Models\Ticket;
 use App\Models\User;
 
@@ -15,8 +16,12 @@ class TicketPolicy
             return (int) $ticket->user_id === (int) $user->id;
         }
 
-        if ($user->isPanitia()) {
-            return (int) $ticket->event?->user_id === (int) $user->id;
+        if ($user->isPanitia() && $ticket->event !== null) {
+            return in_array($ticket->event->getOrganizerRoleFor($user), [
+                'OWNER',
+                EventOrganizerRole::CO_ORGANIZER->value,
+                EventOrganizerRole::GATE_SCANNER->value,
+            ], true);
         }
 
         return false;
@@ -29,11 +34,26 @@ class TicketPolicy
 
     public function checkIn(User $user, Ticket $ticket): bool
     {
-        return $user->isPanitia() && (int) $ticket->event?->user_id === (int) $user->id;
+        if (! $user->isPanitia() || $ticket->event === null) {
+            return false;
+        }
+
+        return in_array($ticket->event->getOrganizerRoleFor($user), [
+            'OWNER',
+            EventOrganizerRole::CO_ORGANIZER->value,
+            EventOrganizerRole::GATE_SCANNER->value,
+        ], true);
     }
 
     public function verifyPayment(User $user, Ticket $ticket): bool
     {
-        return $user->isPanitia() && (int) $ticket->event?->user_id === (int) $user->id;
+        if (! $user->isPanitia() || $ticket->event === null) {
+            return false;
+        }
+
+        return in_array($ticket->event->getOrganizerRoleFor($user), [
+            'OWNER',
+            EventOrganizerRole::CO_ORGANIZER->value,
+        ], true);
     }
 }

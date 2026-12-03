@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\TicketStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Event\StoreEventOrganizerRequest;
 use App\Http\Requests\Event\StoreEventRequest;
 use App\Http\Requests\Event\UpdateEventRequest;
 use App\Http\Resources\EventResource;
@@ -126,11 +127,65 @@ class EventController extends Controller
         );
     }
 
+    public function organizers(Request $request, int $event): JsonResponse
+    {
+        $organizers = $this->eventService->listEventOrganizers($event, $request->user());
+
+        $data = $organizers->map(fn ($user): array => [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'organization_name' => $user->organization_name,
+            'role' => $user->pivot?->role,
+        ])->values();
+
+        return $this->successResponse(
+            data: $data,
+            message: 'Daftar tim panitia event berhasil diambil.',
+        );
+    }
+
+    public function addOrganizer(StoreEventOrganizerRequest $request, int $event): JsonResponse
+    {
+        $member = $this->eventService->addEventOrganizer(
+            eventId: $event,
+            owner: $request->user(),
+            email: (string) $request->validated('email'),
+            role: (string) $request->validated('role'),
+        );
+
+        return $this->successResponse(
+            data: [
+                'id' => $member->id,
+                'name' => $member->name,
+                'email' => $member->email,
+                'organization_name' => $member->organization_name,
+                'role' => $member->pivot?->role,
+            ],
+            message: 'Petugas berhasil ditambahkan ke tim event.',
+            statusCode: Response::HTTP_CREATED,
+        );
+    }
+
+    public function removeOrganizer(Request $request, int $event, int $user): JsonResponse
+    {
+        $this->eventService->removeEventOrganizer(
+            eventId: $event,
+            owner: $request->user(),
+            targetUserId: $user,
+        );
+
+        return $this->successResponse(
+            data: null,
+            message: 'Akses petugas berhasil dihapus dari tim event.',
+        );
+    }
+
     public function tickets(Request $request, int $event): JsonResponse
     {
         $tickets = $this->eventService->getEventTickets(
             eventId: $event,
-            panitiaId: (int) $request->user()->id,
+            panitia: $request->user(),
         );
 
         return $this->successResponse(
@@ -143,7 +198,7 @@ class EventController extends Controller
     {
         $export = $this->eventService->getEventExportData(
             eventId: $event,
-            panitiaId: (int) $request->user()->id,
+            panitia: $request->user(),
         );
         $eventModel = $export['event'];
         $tickets = $export['tickets'];

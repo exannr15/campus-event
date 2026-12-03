@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\EventOrganizerRole;
 use App\Enums\EventStatus;
 use App\Enums\TicketStatus;
+use App\Enums\WaitlistStatus;
 use App\Exceptions\DuplicateTicketClaimException;
 use App\Exceptions\EventNotClaimableException;
 use App\Exceptions\QuotaExhaustedException;
@@ -14,7 +16,9 @@ use App\Exceptions\TicketCannotBeCancelledException;
 use App\Exceptions\TicketNotFoundException;
 use App\Exceptions\TicketNotPendingVerificationException;
 use App\Exceptions\TicketNotVerifiedException;
+use App\Exceptions\WaitlistConflictException;
 use App\Models\Event;
+use App\Models\EventWaitlist;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -53,7 +57,15 @@ class TicketService
                     throw new DuplicateTicketClaimException;
                 }
 
-                if ($event->available_quota <= 0) {
+                // Cek apakah mahasiswa ini sudah dipromosikan dari Waiting List (slot prioritas untuk event berbayar)
+                $promotedWaitlist = EventWaitlist::query()
+                    ->where('event_id', $eventId)
+                    ->where('user_id', $userId)
+                    ->where('status', WaitlistStatus::PROMOTED)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($promotedWaitlist === null && $event->available_quota <= 0) {
                     throw new QuotaExhaustedException;
                 }
 
@@ -68,7 +80,12 @@ class TicketService
                     $storedProofPath = $paymentProof->storeAs('payment_proofs', $filename, 'public');
                 }
 
-                $event->decrement('available_quota');
+                if ($promotedWaitlist === null) {
+                    $event->decrement('available_quota');
+                } else {
+                    // Slot prioritas dari waitlist dikonsumsi
+                    $promotedWaitlist->delete();
+                }
 
                 $ticket = Ticket::query()->create([
                     'ticket_code' => 'EVT-'.Str::uuid()->toString(),
@@ -96,7 +113,158 @@ class TicketService
     }
 
     /**
-     * Verifikasi pembayaran manual oleh Panitia pemilik event (approve / reject).
+     * Gabung antrean Waiting List (FIFO) ketika kuota event sudah penuh (available_quota === 0).
+     *
+     * @return array<string, mixed>
+     */
+    public function joinWaitlist(int $userId, int $eventId): array
+    {
+        return DB::transaction(function () use ($userId, $eventId): array {
+            $event = Event::query()
+                ->where('id', $eventId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($event->status !== EventStatus::PUBLISHED) {
+                throw new EventNotClaimableException;
+            }
+
+            $hasActiveTicket = Ticket::query()
+                ->where('event_id', $eventId)
+                ->where('user_id', $userId)
+                ->whereIn('status', [
+                    TicketStatus::PENDING_VERIFICATION,
+                    TicketStatus::CLAIMED,
+                    TicketStatus::CHECKED_IN,
+                ])
+                ->exists();
+
+            if ($hasActiveTicket) {
+                throw new DuplicateTicketClaimException('Anda sudah memiliki tiket aktif untuk event ini.');
+            }
+
+            if ($event->available_quota > 0) {
+                throw new WaitlistConflictException(
+                    message: 'Kuota event masih tersedia, silakan langsung klaim e-ticket.',
+                    errorCode: 'QUOTA_STILL_AVAILABLE',
+                );
+            }
+
+            $existing = EventWaitlist::query()
+                ->where('event_id', $eventId)
+                ->where('user_id', $userId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing !== null && in_array($existing->status, [WaitlistStatus::WAITING, WaitlistStatus::PROMOTED], true)) {
+                throw new WaitlistConflictException(
+                    message: 'Anda sudah terdaftar dalam antrean Waiting List untuk event ini.',
+                    errorCode: 'ALREADY_IN_WAITLIST',
+                );
+            }
+
+            if ($existing !== null) {
+                $existing->delete();
+            }
+
+            $entry = EventWaitlist::query()->create([
+                'event_id' => $eventId,
+                'user_id' => $userId,
+                'status' => WaitlistStatus::WAITING,
+                'promoted_at' => null,
+            ]);
+
+            $position = EventWaitlist::query()
+                ->where('event_id', $eventId)
+                ->where('status', WaitlistStatus::WAITING)
+                ->where('id', '<=', $entry->id)
+                ->count();
+
+            return [
+                'id' => $entry->id,
+                'event_id' => $eventId,
+                'user_id' => $userId,
+                'status' => $entry->status->value,
+                'position' => $position,
+                'promoted_at' => null,
+                'created_at' => $entry->created_at?->toIso8601String(),
+            ];
+        }, 3);
+    }
+
+    /**
+     * Keluar / membatalkan antrean Waiting List oleh mahasiswa.
+     */
+    public function leaveWaitlist(int $userId, int $eventId): void
+    {
+        DB::transaction(function () use ($userId, $eventId): void {
+            $entry = EventWaitlist::query()
+                ->where('event_id', $eventId)
+                ->where('user_id', $userId)
+                ->whereIn('status', [WaitlistStatus::WAITING, WaitlistStatus::PROMOTED])
+                ->lockForUpdate()
+                ->first();
+
+            if ($entry === null) {
+                throw new TicketNotFoundException('Data antrean Waiting List tidak ditemukan.');
+            }
+
+            $wasPromoted = $entry->status === WaitlistStatus::PROMOTED;
+            $entry->delete();
+
+            if ($wasPromoted) {
+                $event = Event::query()->where('id', $eventId)->lockForUpdate()->firstOrFail();
+                $this->promoteNextWaitlistOrRestoreQuota($event);
+            }
+        }, 3);
+    }
+
+    /**
+     * Daftar antrean Waiting List aktif / dipromosikan milik mahasiswa.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getUserWaitlists(int $userId): array
+    {
+        $entries = EventWaitlist::query()
+            ->with('event.user')
+            ->where('user_id', $userId)
+            ->whereIn('status', [WaitlistStatus::WAITING, WaitlistStatus::PROMOTED])
+            ->orderBy('id')
+            ->get();
+
+        return $entries->map(function (EventWaitlist $entry): array {
+            $position = null;
+            if ($entry->status === WaitlistStatus::WAITING) {
+                $position = EventWaitlist::query()
+                    ->where('event_id', $entry->event_id)
+                    ->where('status', WaitlistStatus::WAITING)
+                    ->where('id', '<=', $entry->id)
+                    ->count();
+            }
+
+            return [
+                'id' => $entry->id,
+                'event_id' => $entry->event_id,
+                'status' => $entry->status->value,
+                'position' => $position,
+                'promoted_at' => $entry->promoted_at?->toIso8601String(),
+                'created_at' => $entry->created_at?->toIso8601String(),
+                'event' => $entry->event !== null ? [
+                    'id' => $entry->event->id,
+                    'title' => $entry->event->title,
+                    'event_date' => $entry->event->event_date?->toIso8601String(),
+                    'location' => $entry->event->location,
+                    'price' => $entry->event->price,
+                    'payment_info' => $entry->event->payment_info,
+                    'organizer_name' => $entry->event->user?->organization_name ?: $entry->event->user?->name,
+                ] : null,
+            ];
+        })->all();
+    }
+
+    /**
+     * Verifikasi pembayaran manual oleh Panitia (OWNER / CO_ORGANIZER).
      */
     public function verifyPayment(User $panitia, int $ticketId, string $action, ?string $rejectionReason = null): Ticket
     {
@@ -112,7 +280,7 @@ class TicketService
             }
 
             if (Gate::forUser($panitia)->denies('verifyPayment', $ticket)) {
-                throw new AuthorizationException('Anda tidak berhak memverifikasi pembayaran tiket untuk event milik panitia lain.');
+                throw new AuthorizationException('Anda tidak berhak memverifikasi pembayaran tiket untuk event ini.');
             }
 
             if ($ticket->status !== TicketStatus::PENDING_VERIFICATION) {
@@ -135,9 +303,7 @@ class TicketService
                     'rejection_reason' => $rejectionReason ?: 'Bukti pembayaran tidak valid atau ditolak oleh panitia.',
                 ]);
 
-                if ($event->available_quota < $event->total_quota) {
-                    $event->increment('available_quota');
-                }
+                $this->promoteNextWaitlistOrRestoreQuota($event);
             }
 
             return $ticket->fresh(['event.user', 'user']);
@@ -146,7 +312,7 @@ class TicketService
 
     /**
      * Membatalkan tiket milik mahasiswa yang masih berstatus CLAIMED atau PENDING_VERIFICATION,
-     * menghapus record tiket agar dapat klaim ulang, dan mengembalikan available_quota (+1).
+     * lalu mempromosikan antrean Waiting List FIFO teratas (jika ada) atau mengembalikan available_quota (+1).
      *
      * @return array<string, mixed>
      */
@@ -186,9 +352,7 @@ class TicketService
 
             $ticket->delete();
 
-            if ($event->available_quota < $event->total_quota) {
-                $event->increment('available_quota');
-            }
+            $promoted = $this->promoteNextWaitlistOrRestoreQuota($event);
 
             if ($proofToDelete !== null) {
                 Storage::disk('public')->delete($proofToDelete);
@@ -196,6 +360,7 @@ class TicketService
 
             $event->refresh();
 
+            $cancelledSummary['promoted_waitlist_user_id'] = $promoted?->user_id;
             $cancelledSummary['event'] = [
                 'id' => $event->id,
                 'title' => $event->title,
@@ -207,9 +372,9 @@ class TicketService
         }, 3);
     }
 
-    public function checkInTicket(string $ticketCode, ?int $panitiaId = null): Ticket
+    public function checkInTicket(string $ticketCode, User|int|null $panitia = null): Ticket
     {
-        return DB::transaction(function () use ($ticketCode, $panitiaId): Ticket {
+        return DB::transaction(function () use ($ticketCode, $panitia): Ticket {
             $ticket = Ticket::query()
                 ->with(['event', 'user'])
                 ->where('ticket_code', $ticketCode)
@@ -220,7 +385,11 @@ class TicketService
                 throw new TicketNotFoundException;
             }
 
-            if ($panitiaId !== null && (int) $ticket->event?->user_id !== $panitiaId) {
+            $panitiaUser = $panitia instanceof User
+                ? $panitia
+                : ($panitia !== null ? User::query()->find($panitia) : null);
+
+            if ($panitiaUser !== null && Gate::forUser($panitiaUser)->denies('checkIn', $ticket)) {
                 throw new AuthorizationException('Anda tidak berhak memvalidasi tiket untuk event milik panitia lain.');
             }
 
@@ -237,7 +406,7 @@ class TicketService
             $ticket->update([
                 'status' => TicketStatus::CHECKED_IN,
                 'checked_in_at' => now(),
-                'checked_in_by' => $panitiaId,
+                'checked_in_by' => $panitiaUser?->id,
             ]);
 
             return $ticket->fresh(['event', 'user']);
@@ -274,7 +443,7 @@ class TicketService
     }
 
     /**
-     * Daftar tiket berstatus PENDING_VERIFICATION khusus untuk event milik Panitia yang login.
+     * Daftar tiket PENDING_VERIFICATION untuk event milik Panitia (OWNER) atau CO_ORGANIZER.
      *
      * @return Collection<int, Ticket>
      */
@@ -283,8 +452,54 @@ class TicketService
         return Ticket::query()
             ->with(['event', 'user'])
             ->where('status', TicketStatus::PENDING_VERIFICATION)
-            ->whereHas('event', fn ($query) => $query->where('user_id', $panitiaId))
+            ->whereHas('event', function ($query) use ($panitiaId): void {
+                $query->where('user_id', $panitiaId)
+                    ->orWhereHas('organizers', function ($orgQuery) use ($panitiaId): void {
+                        $orgQuery->where('users.id', $panitiaId)
+                            ->where('event_organizers.role', EventOrganizerRole::CO_ORGANIZER->value);
+                    });
+            })
             ->oldest()
             ->get();
+    }
+
+    /**
+     * Auto-Promote antrean Waiting List tertua (FIFO) di dalam transaksi terkunci,
+     * atau kembalikan available_quota (+1) jika tidak ada antrean WAITING.
+     */
+    private function promoteNextWaitlistOrRestoreQuota(Event $event): ?EventWaitlist
+    {
+        $nextWaitlist = EventWaitlist::query()
+            ->where('event_id', $event->id)
+            ->where('status', WaitlistStatus::WAITING)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->first();
+
+        if ($nextWaitlist === null) {
+            if ($event->available_quota < $event->total_quota) {
+                $event->increment('available_quota');
+            }
+
+            return null;
+        }
+
+        if ($event->price === 0) {
+            // Event Gratis: langsung terbitkan tiket CLAIMED untuk antrean FIFO teratas (kuota tetap 0)
+            Ticket::query()->create([
+                'ticket_code' => 'EVT-'.Str::uuid()->toString(),
+                'user_id' => $nextWaitlist->user_id,
+                'event_id' => $event->id,
+                'status' => TicketStatus::CLAIMED,
+            ]);
+        }
+
+        // Untuk event Gratis maupun Berbayar, ubah status waitlist menjadi PROMOTED
+        $nextWaitlist->update([
+            'status' => WaitlistStatus::PROMOTED,
+            'promoted_at' => now(),
+        ]);
+
+        return $nextWaitlist;
     }
 }

@@ -316,6 +316,54 @@
     </div>
 </div>
 
+<!-- Modal Kelola Tim Gate / Co-Organizer -->
+<div class="modal fade" id="teamModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+            <div class="modal-header border-bottom bg-light">
+                <h5 class="modal-title fw-bold font-display"><i class="bi bi-people-fill text-primary me-2"></i><span id="teamModalTitle">Kelola Tim Panitia</span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" id="teamEventId">
+                <div id="teamAlert" class="alert d-none small rounded-3"></div>
+                <form id="inviteOrganizerForm" class="row g-2 align-items-end mb-4">
+                    <div class="col-md-5">
+                        <label for="inviteEmail" class="form-label small fw-semibold text-secondary">Email Akun Panitia</label>
+                        <input type="email" id="inviteEmail" class="form-control form-control-modern" placeholder="panitia2@gmail.com" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="inviteRole" class="form-label small fw-semibold text-secondary">Peran Petugas</label>
+                        <select id="inviteRole" class="form-select form-select-modern" required>
+                            <option value="GATE_SCANNER">GATE SCANNER (Check-In QR)</option>
+                            <option value="CO_ORGANIZER">CO-ORGANIZER (Verifikasi + Check-In)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <button type="submit" id="btnInviteOrganizer" class="btn btn-brand py-2">
+                            <i class="bi bi-person-plus me-1"></i>Undang
+                        </button>
+                    </div>
+                </form>
+
+                <div class="small fw-semibold text-secondary text-uppercase mb-2" style="letter-spacing: 0.05em;">Petugas Aktif</div>
+                <div class="table-responsive border rounded-3">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th class="ps-3">Petugas</th>
+                                <th>Peran</th>
+                                <th class="text-end pe-3">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teamMembersTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Daftar Peserta -->
 <div class="modal fade" id="participantsModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
@@ -358,8 +406,92 @@ document.addEventListener('DOMContentLoaded', async () => {
     const editQuotaModal = new bootstrap.Modal(document.getElementById('editQuotaModal'));
     const participantsModal = new bootstrap.Modal(document.getElementById('participantsModal'));
     const paymentProofModal = new bootstrap.Modal(document.getElementById('paymentProofModal'));
+    const teamModal = new bootstrap.Modal(document.getElementById('teamModal'));
     let html5QrScanner = null;
     let scannerRunning = false;
+
+    async function loadTeamMembers(eventId) {
+        const tbody = document.getElementById('teamMembersTableBody');
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center py-3 text-muted small">Memuat daftar petugas...</td></tr>';
+        const { ok, payload } = await window.CampusApi.request(`/api/events/${eventId}/organizers`);
+
+        if (!ok) {
+            tbody.innerHTML = `<tr><td colspan="3" class="text-danger text-center py-3 small">${window.CampusApi.escapeHtml(payload?.message || 'Gagal memuat tim.')}</td></tr>`;
+            return;
+        }
+
+        const members = payload?.data || [];
+        if (members.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" class="text-center py-3 text-muted small">Belum ada Co-Organizer atau Gate Scanner yang ditambahkan.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = members.map(m => `
+            <tr>
+                <td class="ps-3">
+                    <div class="fw-semibold small text-dark">${window.CampusApi.escapeHtml(m.name)}</div>
+                    <div class="text-muted" style="font-size: 0.75rem;">${window.CampusApi.escapeHtml(m.email)} ${m.organization_name ? `&bull; ${window.CampusApi.escapeHtml(m.organization_name)}` : ''}</div>
+                </td>
+                <td>
+                    <span class="badge rounded-pill ${m.role === 'CO_ORGANIZER' ? 'bg-primary-subtle text-primary' : 'bg-info-subtle text-dark'}">
+                        ${window.CampusApi.escapeHtml(m.role.replace('_', ' '))}
+                    </span>
+                </td>
+                <td class="text-end pe-3">
+                    <button type="button" class="btn btn-outline-danger btn-sm btn-remove-member" data-user-id="${m.id}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+
+        tbody.querySelectorAll('.btn-remove-member').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                const { ok, payload } = await window.CampusApi.request(`/api/events/${eventId}/organizers/${btn.dataset.userId}`, {
+                    method: 'DELETE',
+                });
+                if (ok) {
+                    window.CampusApi.showToast('Akses petugas dihapus.', 'success');
+                    await loadTeamMembers(eventId);
+                } else {
+                    btn.disabled = false;
+                    window.CampusApi.showToast(payload?.message || 'Gagal menghapus petugas.', 'danger');
+                }
+            });
+        });
+    }
+
+    document.getElementById('inviteOrganizerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const eventId = document.getElementById('teamEventId').value;
+        const alertBox = document.getElementById('teamAlert');
+        const btn = document.getElementById('btnInviteOrganizer');
+        alertBox.classList.add('d-none');
+        btn.disabled = true;
+
+        const { ok, payload } = await window.CampusApi.request(`/api/events/${eventId}/organizers`, {
+            method: 'POST',
+            body: JSON.stringify({
+                email: document.getElementById('inviteEmail').value.trim(),
+                role: document.getElementById('inviteRole').value,
+            }),
+        });
+
+        btn.disabled = false;
+
+        if (!ok) {
+            const errs = payload?.errors ? Object.values(payload.errors).flat().join(' ') : '';
+            alertBox.className = 'alert alert-danger small rounded-3';
+            alertBox.textContent = `${payload?.message || 'Gagal mengundang petugas.'} ${errs}`.trim();
+            return;
+        }
+
+        document.getElementById('inviteEmail').value = '';
+        alertBox.className = 'alert alert-success small rounded-3';
+        alertBox.textContent = payload?.message || 'Petugas berhasil ditambahkan.';
+        await loadTeamMembers(eventId);
+    });
 
     async function loadPendingPayments() {
         const tbody = document.getElementById('pendingPaymentsTable');
@@ -490,9 +622,24 @@ document.addEventListener('DOMContentLoaded', async () => {
                 CANCELLED: 'Dibatalkan',
             };
             const statusLabel = statusLabels[ev.status] || ev.status;
+            const role = ev.my_organizer_role || 'OWNER';
+            const roleBadgeClass = role === 'OWNER'
+                ? 'bg-dark text-white'
+                : (role === 'CO_ORGANIZER' ? 'bg-primary-subtle text-primary' : 'bg-info-subtle text-dark');
+            const roleLabel = role.replace('_', ' ');
+            const isOwner = role === 'OWNER';
+            const canExport = role === 'OWNER' || role === 'CO_ORGANIZER';
+            const waitlistBadge = ev.waitlist_count > 0
+                ? `<span class="badge badge-amber rounded-pill ms-1" title="Antrean Waiting List"><i class="bi bi-hourglass-split me-1"></i>${ev.waitlist_count} antrean</span>`
+                : '';
+
             return `
                 <tr>
                     <td class="ps-4">
+                        <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
+                            <span class="badge rounded-pill ${roleBadgeClass}" style="font-size: 0.65rem;">${window.CampusApi.escapeHtml(roleLabel)}</span>
+                            ${waitlistBadge}
+                        </div>
                         <div class="fw-bold text-dark">${window.CampusApi.escapeHtml(ev.title)}</div>
                         <div class="small text-muted mt-1">
                             <i class="bi bi-calendar-event text-primary me-1"></i>${window.CampusApi.formatDate(ev.event_date)}
@@ -516,25 +663,44 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </td>
                     <td class="text-end pe-4 text-nowrap">
                         <div class="btn-group btn-group-sm" role="group">
-                            <button type="button" class="btn btn-outline-success btn-export-csv" data-id="${ev.id}" data-title="${window.CampusApi.escapeHtml(ev.title)}" title="Export CSV">
-                                <i class="bi bi-file-earmark-spreadsheet"></i>
-                            </button>
-                            <button type="button" class="btn btn-outline-secondary btn-view-participants" data-id="${ev.id}" data-title="${window.CampusApi.escapeHtml(ev.title)}" title="Lihat Peserta">
+                            ${isOwner ? `
+                                <button type="button" class="btn btn-outline-dark btn-manage-team" data-id="${ev.id}" data-title="${window.CampusApi.escapeHtml(ev.title)}" title="Kelola Tim Gate / Co-Organizer">
+                                    <i class="bi bi-person-badge"></i>
+                                </button>
+                            ` : ''}
+                            ${canExport ? `
+                                <button type="button" class="btn btn-outline-success btn-export-csv" data-id="${ev.id}" data-title="${window.CampusApi.escapeHtml(ev.title)}" title="Export CSV">
+                                    <i class="bi bi-file-earmark-spreadsheet"></i>
+                                </button>
+                            ` : ''}
+                            <button type="button" class="btn btn-outline-secondary btn-view-participants" data-id="${ev.id}" data-title="${window.CampusApi.escapeHtml(ev.title)}" data-waitlist="${ev.waitlist_count || 0}" title="Lihat Peserta">
                                 <i class="bi bi-people"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-primary btn-edit-quota"
-                                data-id="${ev.id}"
-                                data-title="${window.CampusApi.escapeHtml(ev.title)}"
-                                data-total="${ev.total_quota}"
-                                data-claimed="${ev.claimed_count}"
-                                title="Ubah Kuota">
-                                <i class="bi bi-sliders"></i>
-                            </button>
+                            ${isOwner ? `
+                                <button type="button" class="btn btn-outline-primary btn-edit-quota"
+                                    data-id="${ev.id}"
+                                    data-title="${window.CampusApi.escapeHtml(ev.title)}"
+                                    data-total="${ev.total_quota}"
+                                    data-claimed="${ev.claimed_count}"
+                                    title="Ubah Kuota / Banner">
+                                    <i class="bi bi-sliders"></i>
+                                </button>
+                            ` : ''}
                         </div>
                     </td>
                 </tr>
             `;
         }).join('');
+
+        tbody.querySelectorAll('.btn-manage-team').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                document.getElementById('teamAlert').classList.add('d-none');
+                document.getElementById('teamEventId').value = btn.dataset.id;
+                document.getElementById('teamModalTitle').textContent = `Tim Gate / Co-Organizer — ${btn.dataset.title}`;
+                teamModal.show();
+                await loadTeamMembers(btn.dataset.id);
+            });
+        });
 
         tbody.querySelectorAll('.btn-export-csv').forEach(btn => {
             btn.addEventListener('click', async () => {
@@ -569,7 +735,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         tbody.querySelectorAll('.btn-view-participants').forEach(btn => {
             btn.addEventListener('click', async () => {
-                document.getElementById('participantsModalTitle').textContent = `Peserta — ${btn.dataset.title}`;
+                const wl = Number(btn.dataset.waitlist || 0);
+                document.getElementById('participantsModalTitle').textContent = `Peserta — ${btn.dataset.title}${wl > 0 ? ` (${wl} Waiting List)` : ''}`;
                 const pBody = document.getElementById('participantsTableBody');
                 pBody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Memuat peserta...</td></tr>';
                 participantsModal.show();

@@ -25,6 +25,11 @@ class EventResource extends JsonResource
             ? $this->user
             : ($this->relationLoaded('creator') ? $this->creator : null);
 
+        $viewer = $request->user();
+        $myOrganizerRole = $viewer !== null && $viewer->isPanitia()
+            ? $this->getOrganizerRoleFor($viewer)
+            : null;
+
         return [
             'id' => $this->id,
             'title' => $this->title,
@@ -42,10 +47,12 @@ class EventResource extends JsonResource
             'total_quota' => $this->total_quota,
             'available_quota' => $this->available_quota,
             'claimed_count' => $this->total_quota - $this->available_quota,
+            'waitlist_count' => (int) ($this->waitlist_count ?? 0),
             'status' => $this->status instanceof EventStatus ? $this->status->value : $this->status,
             'user_id' => $this->user_id,
             'created_by' => $this->created_by,
             'organizer_name' => $organizer?->organization_name ?: $organizer?->name,
+            'my_organizer_role' => $myOrganizerRole,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

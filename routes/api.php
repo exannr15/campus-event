@@ -35,6 +35,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::put('/events/{event}', [EventController::class, 'update'])->whereNumber('event');
         Route::patch('/events/{event}', [EventController::class, 'update'])->whereNumber('event');
         Route::delete('/events/{event}', [EventController::class, 'destroy'])->whereNumber('event');
+        Route::get('/events/{event}/organizers', [EventController::class, 'organizers'])->whereNumber('event');
+        Route::post('/events/{event}/organizers', [EventController::class, 'addOrganizer'])->whereNumber('event');
+        Route::delete('/events/{event}/organizers/{user}', [EventController::class, 'removeOrganizer'])->whereNumber(['event', 'user']);
         Route::get('/events/{event}/tickets', [EventController::class, 'tickets'])->whereNumber('event');
         Route::get('/events/{event}/export-csv', [EventController::class, 'exportCsv'])->whereNumber('event');
         Route::post('/tickets/check-in', [TicketController::class, 'checkIn'])->middleware('throttle:tickets');
@@ -45,6 +48,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/events/{event}/claim', [TicketController::class, 'claim'])
             ->whereNumber('event')
             ->middleware('throttle:tickets');
+        Route::post('/events/{event}/waitlist', [TicketController::class, 'joinWaitlist'])->whereNumber('event');
+        Route::delete('/events/{event}/waitlist', [TicketController::class, 'leaveWaitlist'])->whereNumber('event');
+        Route::get('/my-waitlists', [TicketController::class, 'myWaitlists']);
         Route::post('/tickets/{ticket}/cancel', [TicketController::class, 'cancel'])->whereNumber('ticket');
         Route::get('/my-tickets', [TicketController::class, 'myTickets']);
     });

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
@@ -78,5 +79,40 @@ class Event extends Model
     public function tickets(): HasMany
     {
         return $this->hasMany(Ticket::class);
+    }
+
+    /**
+     * @return BelongsToMany<User, $this>
+     */
+    public function organizers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'event_organizers')
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<EventWaitlist, $this>
+     */
+    public function waitlists(): HasMany
+    {
+        return $this->hasMany(EventWaitlist::class);
+    }
+
+    public function getOrganizerRoleFor(User $user): ?string
+    {
+        if ((int) $this->user_id === (int) $user->id) {
+            return 'OWNER';
+        }
+
+        if ($this->relationLoaded('organizers')) {
+            $member = $this->organizers->firstWhere('id', $user->id);
+
+            return $member?->pivot?->role;
+        }
+
+        $member = $this->organizers()->where('users.id', $user->id)->first();
+
+        return $member?->pivot?->role;
     }
 }

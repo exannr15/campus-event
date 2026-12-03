@@ -107,11 +107,48 @@ class TicketController extends Controller
         );
     }
 
+    public function joinWaitlist(Request $request, int $event): JsonResponse
+    {
+        $entry = $this->ticketService->joinWaitlist(
+            userId: (int) $request->user()->id,
+            eventId: $event,
+        );
+
+        return $this->successResponse(
+            data: $entry,
+            message: "Berhasil masuk antrean Waiting List (Posisi #{$entry['position']}).",
+            statusCode: Response::HTTP_CREATED,
+        );
+    }
+
+    public function leaveWaitlist(Request $request, int $event): JsonResponse
+    {
+        $this->ticketService->leaveWaitlist(
+            userId: (int) $request->user()->id,
+            eventId: $event,
+        );
+
+        return $this->successResponse(
+            data: null,
+            message: 'Anda telah keluar dari antrean Waiting List.',
+        );
+    }
+
+    public function myWaitlists(Request $request): JsonResponse
+    {
+        $entries = $this->ticketService->getUserWaitlists((int) $request->user()->id);
+
+        return $this->successResponse(
+            data: $entries,
+            message: 'Daftar antrean Waiting List Anda berhasil diambil.',
+        );
+    }
+
     public function checkIn(CheckInTicketRequest $request): JsonResponse
     {
         $ticket = $this->ticketService->checkInTicket(
             ticketCode: $request->validated('ticket_code'),
-            panitiaId: (int) $request->user()->id,
+            panitia: $request->user(),
         );
 
         return $this->successResponse(

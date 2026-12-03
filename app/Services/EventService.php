@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\EventStatus;
+use App\Enums\WaitlistStatus;
 use App\Exceptions\InvalidQuotaAdjustmentException;
+use App\Exceptions\WaitlistConflictException;
 use App\Models\Event;
 use App\Models\Ticket;
+use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -33,6 +37,9 @@ class EventService
     ): LengthAwarePaginator {
         return Event::query()
             ->with(['user', 'creator'])
+            ->withCount([
+                'waitlists as waitlist_count' => fn ($query) => $query->where('status', WaitlistStatus::WAITING),
+            ])
             ->when($search !== null && $search !== '', function ($query) use ($search): void {
                 $query->where(function ($subQuery) use ($search): void {
                     $subQuery->where('title', 'like', "%{$search}%")
@@ -48,7 +55,7 @@ class EventService
     }
 
     /**
-     * Daftar event khusus milik Panitia yang sedang login (Data Isolation / Multi-Tenancy).
+     * Daftar event milik Panitia yang login + event kolaborasi (CO_ORGANIZER / GATE_SCANNER).
      *
      * @return LengthAwarePaginator<int, Event>
      */
@@ -59,8 +66,14 @@ class EventService
         int $perPage = 50,
     ): LengthAwarePaginator {
         return Event::query()
-            ->with(['user', 'creator'])
-            ->where('user_id', $panitiaId)
+            ->with(['user', 'creator', 'organizers'])
+            ->withCount([
+                'waitlists as waitlist_count' => fn ($query) => $query->where('status', WaitlistStatus::WAITING),
+            ])
+            ->where(function ($query) use ($panitiaId): void {
+                $query->where('user_id', $panitiaId)
+                    ->orWhereHas('organizers', fn ($orgQuery) => $orgQuery->where('users.id', $panitiaId));
+            })
             ->when($search !== null && $search !== '', function ($query) use ($search): void {
                 $query->where(function ($subQuery) use ($search): void {
                     $subQuery->where('title', 'like', "%{$search}%")
@@ -76,6 +89,9 @@ class EventService
     {
         return Event::query()
             ->with(['user', 'creator'])
+            ->withCount([
+                'waitlists as waitlist_count' => fn ($query) => $query->where('status', WaitlistStatus::WAITING),
+            ])
             ->findOrFail($eventId);
     }
 
@@ -136,7 +152,7 @@ class EventService
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                $this->ensurePanitiaOwnsEvent($event, $panitiaId, 'Anda tidak berhak mengubah event milik panitia lain.');
+                $this->ensureOwner($event, $panitiaId, 'Anda tidak berhak mengubah event milik panitia lain.');
 
                 $payload = array_intersect_key($data, array_flip([
                     'title',
@@ -195,7 +211,7 @@ class EventService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->ensurePanitiaOwnsEvent($event, $panitiaId, 'Anda tidak berhak menghapus event milik panitia lain.');
+            $this->ensureOwner($event, $panitiaId, 'Anda tidak berhak menghapus event milik panitia lain.');
 
             if ($event->tickets()->exists()) {
                 $event->update(['status' => EventStatus::CANCELLED]);
@@ -213,12 +229,76 @@ class EventService
     }
 
     /**
-     * @return Collection<int, Ticket>
+     * @return Collection<int, User>
      */
-    public function getEventTickets(int $eventId, ?int $panitiaId = null): Collection
+    public function listEventOrganizers(int $eventId, User $panitia): Collection
     {
         $event = Event::query()->findOrFail($eventId);
-        $this->ensurePanitiaOwnsEvent($event, $panitiaId, 'Anda tidak berhak melihat peserta event milik panitia lain.');
+
+        if (Gate::forUser($panitia)->denies('manageOrganizers', $event)) {
+            throw new AuthorizationException('Hanya pembuat utama event yang dapat mengelola tim panitia.');
+        }
+
+        return $event->organizers()->orderBy('name')->get();
+    }
+
+    public function addEventOrganizer(int $eventId, User $owner, string $email, string $role): User
+    {
+        return DB::transaction(function () use ($eventId, $owner, $email, $role): User {
+            $event = Event::query()->where('id', $eventId)->lockForUpdate()->firstOrFail();
+
+            if (Gate::forUser($owner)->denies('manageOrganizers', $event)) {
+                throw new AuthorizationException('Hanya pembuat utama event yang dapat mengundang petugas.');
+            }
+
+            $targetUser = User::query()->where('email', $email)->firstOrFail();
+
+            if (! $targetUser->isPanitia()) {
+                throw new WaitlistConflictException(
+                    message: 'Hanya akun dengan peran Panitia yang dapat ditambahkan sebagai Co-Organizer atau Gate Scanner.',
+                    errorCode: 'INVALID_ORGANIZER_ROLE',
+                );
+            }
+
+            if ((int) $targetUser->id === (int) $event->user_id) {
+                throw new WaitlistConflictException(
+                    message: 'Pembuat utama event sudah memiliki akses penuh sebagai OWNER.',
+                    errorCode: 'CANNOT_INVITE_OWNER',
+                );
+            }
+
+            $event->organizers()->syncWithoutDetaching([
+                $targetUser->id => ['role' => $role],
+            ]);
+
+            return $event->organizers()->where('users.id', $targetUser->id)->firstOrFail();
+        });
+    }
+
+    public function removeEventOrganizer(int $eventId, User $owner, int $targetUserId): void
+    {
+        DB::transaction(function () use ($eventId, $owner, $targetUserId): void {
+            $event = Event::query()->where('id', $eventId)->lockForUpdate()->firstOrFail();
+
+            if (Gate::forUser($owner)->denies('manageOrganizers', $event)) {
+                throw new AuthorizationException('Hanya pembuat utama event yang dapat menghapus akses petugas.');
+            }
+
+            $event->organizers()->detach($targetUserId);
+        });
+    }
+
+    /**
+     * @return Collection<int, Ticket>
+     */
+    public function getEventTickets(int $eventId, User|int|null $panitia = null): Collection
+    {
+        $event = Event::query()->findOrFail($eventId);
+        $panitiaUser = $this->resolveUser($panitia);
+
+        if ($panitiaUser !== null && Gate::forUser($panitiaUser)->denies('viewParticipants', $event)) {
+            throw new AuthorizationException('Anda tidak berhak melihat peserta event milik panitia lain.');
+        }
 
         return $event->tickets()
             ->with('user')
@@ -229,10 +309,14 @@ class EventService
     /**
      * @return array{event: Event, tickets: Collection<int, Ticket>}
      */
-    public function getEventExportData(int $eventId, ?int $panitiaId = null): array
+    public function getEventExportData(int $eventId, User|int|null $panitia = null): array
     {
         $event = Event::query()->findOrFail($eventId);
-        $this->ensurePanitiaOwnsEvent($event, $panitiaId, 'Anda tidak berhak mengekspor laporan peserta event milik panitia lain.');
+        $panitiaUser = $this->resolveUser($panitia);
+
+        if ($panitiaUser !== null && Gate::forUser($panitiaUser)->denies('exportParticipants', $event)) {
+            throw new AuthorizationException('Anda tidak berhak mengekspor laporan peserta event ini.');
+        }
 
         $tickets = $event->tickets()
             ->with('user')
@@ -253,10 +337,19 @@ class EventService
         return (string) $file->storeAs('event_banners', $filename, 'public');
     }
 
-    private function ensurePanitiaOwnsEvent(Event $event, ?int $panitiaId, string $message): void
+    private function ensureOwner(Event $event, ?int $panitiaId, string $message): void
     {
         if ($panitiaId !== null && (int) $event->user_id !== $panitiaId) {
             throw new AuthorizationException($message);
         }
+    }
+
+    private function resolveUser(User|int|null $panitia): ?User
+    {
+        if ($panitia instanceof User) {
+            return $panitia;
+        }
+
+        return $panitia !== null ? User::query()->find($panitia) : null;
     }
 }

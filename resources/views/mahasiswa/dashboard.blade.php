@@ -80,7 +80,19 @@
         </div>
     </div>
 
-    <!-- Section 2: Tiket Saya (Boarding Pass / Physical Digital Ticket) -->
+    <!-- Section 2: Antrean Waiting List & Tiket Saya -->
+    <div id="myWaitlistsSection" class="d-none mb-4">
+        <div class="card-elevated p-4 border-start border-4 border-warning">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0"><i class="bi bi-hourglass-split text-warning me-2"></i>Antrean Waiting List Saya</h2>
+                    <small class="text-muted">Sistem FIFO otomatis mempromosikan Anda saat ada kuota kosong.</small>
+                </div>
+            </div>
+            <div id="myWaitlistsGrid" class="row g-3"></div>
+        </div>
+    </div>
+
     <div>
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div>
@@ -169,8 +181,88 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     let claimedEventIds = new Set();
     let eventsById = new Map();
+    let waitlistsByEventId = new Map();
     let qrModalInstance = new bootstrap.Modal(document.getElementById('qrModal'));
     let paidClaimModalInstance = new bootstrap.Modal(document.getElementById('paidClaimModal'));
+
+    async function loadMyWaitlists() {
+        const section = document.getElementById('myWaitlistsSection');
+        const grid = document.getElementById('myWaitlistsGrid');
+        const { ok, payload } = await window.CampusApi.request('/api/my-waitlists');
+        waitlistsByEventId = new Map();
+
+        if (!ok) {
+            section.classList.add('d-none');
+            return;
+        }
+
+        const items = payload?.data || [];
+        items.forEach(w => waitlistsByEventId.set(String(w.event_id), w));
+
+        if (items.length === 0) {
+            section.classList.add('d-none');
+            return;
+        }
+
+        section.classList.remove('d-none');
+        grid.innerHTML = items.map(w => {
+            const isPromoted = w.status === 'PROMOTED';
+            const badgeHtml = isPromoted
+                ? '<span class="badge badge-emerald rounded-pill px-3 py-1"><i class="bi bi-stars me-1"></i>Dipromosikan — Silakan Upload Bukti Bayar</span>'
+                : `<span class="badge badge-amber rounded-pill px-3 py-1"><i class="bi bi-hourglass-split me-1"></i>Antrean Waiting List #${w.position}</span>`;
+
+            return `
+                <div class="col-md-6">
+                    <div class="bg-light border rounded-4 p-3 h-100 d-flex flex-column justify-content-between gap-2">
+                        <div>
+                            <div class="mb-2">${badgeHtml}</div>
+                            <div class="fw-bold text-dark">${window.CampusApi.escapeHtml(w.event?.title || 'Event Kampus')}</div>
+                            <div class="small text-muted">${window.CampusApi.formatDate(w.event?.event_date)} &bull; ${window.CampusApi.escapeHtml(w.event?.location || '-')}</div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            ${isPromoted ? `
+                                <button type="button" class="btn btn-brand btn-sm px-3 btn-claim-promoted" data-event-id="${w.event_id}">
+                                    <i class="bi bi-upload me-1"></i>Upload Bukti Bayar
+                                </button>
+                            ` : ''}
+                            <button type="button" class="btn btn-outline-danger btn-sm rounded-3 px-3 btn-leave-waitlist" data-event-id="${w.event_id}">
+                                <i class="bi bi-x-circle me-1"></i>Keluar Antrean
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        grid.querySelectorAll('.btn-claim-promoted').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const wl = waitlistsByEventId.get(String(btn.dataset.eventId));
+                if (!wl?.event) return;
+                document.getElementById('paidClaimAlert').classList.add('d-none');
+                document.getElementById('paidClaimForm').reset();
+                document.getElementById('paidEventId').value = wl.event.id;
+                document.getElementById('paidEventTitle').textContent = wl.event.title;
+                document.getElementById('paidEventPrice').textContent = `HTM ${window.CampusApi.formatRupiah(wl.event.price)}`;
+                document.getElementById('paidEventPaymentInfo').textContent = wl.event.payment_info || 'Hubungi panitia penyelenggara.';
+                paidClaimModalInstance.show();
+            });
+        });
+
+        grid.querySelectorAll('.btn-leave-waitlist').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                const { ok, payload } = await window.CampusApi.request(`/api/events/${btn.dataset.eventId}/waitlist`, {
+                    method: 'DELETE',
+                });
+                if (ok) {
+                    window.CampusApi.showToast(payload?.message || 'Keluar dari antrean Waiting List.', 'success');
+                } else {
+                    window.CampusApi.showToast(payload?.message || 'Gagal keluar dari antrean.', 'danger');
+                }
+                await refreshAll();
+            });
+        });
+    }
 
     function showFeedback(message, type) {
         const box = document.getElementById('claimFeedback');
@@ -519,13 +611,23 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <i class="bi bi-ticket-perforated me-1"></i>Klaim E-Ticket
             </button>`;
 
+            const myWaitlist = waitlistsByEventId.get(String(ev.id));
+
             if (alreadyClaimed) {
                 btnHtml = `<button type="button" class="btn btn-outline-success w-100 py-2 rounded-3 fw-semibold" disabled>
                     <i class="bi bi-check2-circle me-1"></i>Sudah Diklaim
                 </button>`;
+            } else if (myWaitlist && myWaitlist.status === 'PROMOTED') {
+                btnHtml = `<button type="button" class="btn btn-brand w-100 py-2 btn-claim-ticket" data-event-id="${ev.id}">
+                    <i class="bi bi-stars me-1"></i>Dipromosikan — Klaim Sekarang
+                </button>`;
+            } else if (myWaitlist && myWaitlist.status === 'WAITING') {
+                btnHtml = `<button type="button" class="btn btn-outline-warning w-100 py-2 rounded-3 fw-semibold btn-leave-waitlist-card" data-event-id="${ev.id}">
+                    <i class="bi bi-hourglass-split me-1"></i>Antrean Waiting List #${myWaitlist.position} (Batalkan)
+                </button>`;
             } else if (isSoldOut) {
-                btnHtml = `<button type="button" class="btn btn-outline-danger w-100 py-2 rounded-3 fw-semibold" disabled>
-                    <i class="bi bi-x-circle me-1"></i>Kuota Habis (0/${ev.total_quota})
+                btnHtml = `<button type="button" class="btn btn-outline-warning w-100 py-2 rounded-3 fw-semibold btn-join-waitlist" data-event-id="${ev.id}">
+                    <i class="bi bi-hourglass-top me-1"></i>Gabung Waiting List
                 </button>`;
             }
 
@@ -612,6 +714,39 @@ document.addEventListener('DOMContentLoaded', async () => {
                 await refreshAll();
             });
         });
+
+        container.querySelectorAll('.btn-join-waitlist').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Mendaftar Antrean...';
+                const { ok, payload } = await window.CampusApi.request(`/api/events/${btn.dataset.eventId}/waitlist`, {
+                    method: 'POST',
+                });
+                if (ok) {
+                    showFeedback(payload?.message || 'Berhasil masuk antrean Waiting List.', 'warning');
+                    window.CampusApi.showToast(payload?.message || 'Masuk antrean Waiting List!', 'success');
+                } else {
+                    showFeedback(payload?.message || 'Gagal masuk antrean Waiting List.', 'danger');
+                    window.CampusApi.showToast(payload?.message || 'Gagal masuk antrean.', 'danger');
+                }
+                await refreshAll();
+            });
+        });
+
+        container.querySelectorAll('.btn-leave-waitlist-card').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                const { ok, payload } = await window.CampusApi.request(`/api/events/${btn.dataset.eventId}/waitlist`, {
+                    method: 'DELETE',
+                });
+                if (ok) {
+                    window.CampusApi.showToast(payload?.message || 'Keluar dari antrean Waiting List.', 'success');
+                } else {
+                    window.CampusApi.showToast(payload?.message || 'Gagal membatalkan antrean.', 'danger');
+                }
+                await refreshAll();
+            });
+        });
     }
 
     document.getElementById('paidClaimForm').addEventListener('submit', async (e) => {
@@ -657,7 +792,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     async function refreshAll() {
-        await loadMyTickets();
+        await Promise.all([loadMyTickets(), loadMyWaitlists()]);
         await loadEvents();
     }
 

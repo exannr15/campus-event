@@ -47,9 +47,11 @@ Sistem membagi hak akses menjadi dua peran utama (*Role-Based Access Control*) y
 - **FR-STD-03 (Klaim E-Ticket):** Mahasiswa dapat mengklaim e-ticket untuk suatu event yang aktif dan masih memiliki kuota (`available_quota > 0`). Setiap mahasiswa dibatasi **maksimal 1 tiket per event**.
 - **FR-STD-04 (Daftar Tiket Saya):** Mahasiswa dapat melihat seluruh e-ticket yang pernah diklaim beserta informasi event terkait dan status tiket (`CLAIMED` atau `CHECKED_IN`).
 - **FR-STD-05 (QR Code Tiket):** Mahasiswa dapat melihat detail e-ticket lengkap dengan `ticket_code` unik yang dirender menjadi **QR Code** pada antarmuka klien untuk ditunjukkan saat registrasi ulang di lokasi acara.
+- **FR-STD-06 (Waiting List FIFO):** Saat `available_quota === 0`, mahasiswa yang belum memiliki tiket dapat mendaftar ke **Waiting List** (`POST /api/events/{event}/waitlist`) atau keluar (`DELETE /api/events/{event}/waitlist`). Saat terjadi pembatalan tiket atau penolakan bukti bayar, sistem otomatis mempromosikan antrean `WAITING` tertua (FIFO).
 
 ### 3.3 Modul Panitia BEM/Fakultas (`organizer`)
 - **FR-ORG-01 (Membuat Event & Poster Banner):** Panitia dapat membuat event baru dengan menentukan judul, deskripsi, lokasi, tanggal/waktu pelaksanaan, total kuota (`total_quota >= 1`), jenis tiket (**Gratis** dengan `price = 0` atau **Berbayar/HTM** dengan nominal Rupiah `price >= 0` beserta `payment_info`), poster/banner opsional (`banner_image`, JPG/PNG/WEBP maks. 2 MB disimpan di `storage/app/public/event_banners/`), dan status (`DRAFT` / `PUBLISHED`). Saat dibuat, `available_quota` otomatis diinisialisasi sama dengan `total_quota`.
+- **FR-ORG-06 (Multi-Petugas Gate / Co-Organizer):** Pembuat utama event (`OWNER`) dapat mengundang akun `PANITIA` lain sebagai `CO_ORGANIZER` (boleh verifikasi pembayaran, check-in QR, lihat/ekspor peserta) atau `GATE_SCANNER` (hanya check-in QR dan lihat peserta). Panitia di luar tim event tetap ditolak (`HTTP 403 Forbidden`).
 - **FR-ORG-02 (Mengelola Event & Kuota):** Panitia dapat memperbarui informasi event dan menyesuaikan `total_quota`.
   - Penambahan kuota akan menambah `available_quota` sebesar selisihnya.
   - Pengurangan kuota **wajib ditolak (HTTP `422 Unprocessable Entity`)** apabila `total_quota` baru lebih kecil dari jumlah tiket yang sudah diklaim (`claimed_count = total_quota - available_quota`).

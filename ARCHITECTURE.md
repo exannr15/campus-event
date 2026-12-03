@@ -194,6 +194,8 @@ erDiagram
      - `INDEX idx_tickets_event_status (event_id, status)` — Mempercepat statistik check-in dashboard panitia.
 
 4. **Tabel `personal_access_tokens`** (Bawaan Laravel Sanctum untuk autentikasi token REST API).
+5. **Tabel `event_organizers`** (Multi-Petugas Gate / Co-Organizer per Event): `id`, `event_id` (FK cascade), `user_id` (FK cascade), `role` (`ENUM('CO_ORGANIZER','GATE_SCANNER')`), `UNIQUE(event_id, user_id)`. Otorisasi granular ditegakkan via `EventPolicy` dan `TicketPolicy`.
+6. **Tabel `event_waitlists`** (FIFO Queue Waiting List): `id`, `event_id` (FK cascade), `user_id` (FK cascade), `status` (`ENUM('WAITING','PROMOTED','CANCELLED')`), `promoted_at`, `UNIQUE(event_id, user_id)`, `INDEX(event_id, status, id)`. Auto-promote dieksekusi atomik di dalam `DB::transaction()` + `lockForUpdate()` saat pembatalan tiket atau penolakan bukti bayar.
 
 ---
 
