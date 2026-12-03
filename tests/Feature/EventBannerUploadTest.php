@@ -71,6 +71,51 @@ class EventBannerUploadTest extends TestCase
         Storage::disk('public')->assertMissing($secondBannerPath);
     }
 
+    public function test_deleting_paid_event_removes_related_tickets_banner_image_and_payment_proof_files(): void
+    {
+        Storage::fake('public');
+
+        $panitia = User::factory()->create([
+            'role' => UserRole::PANITIA,
+            'organization_name' => 'BEM Fakultas Ekonomi',
+            'nim' => null,
+        ]);
+        $mahasiswa = User::factory()->create(['role' => UserRole::MAHASISWA]);
+
+        Sanctum::actingAs($panitia);
+        $created = $this->post('/api/events', [
+            'title' => 'Workshop Berbayar Hapus Bersih',
+            'event_date' => now()->addDays(12)->toDateTimeString(),
+            'location' => 'Aula Utama',
+            'total_quota' => 10,
+            'price' => 50000,
+            'payment_info' => 'BCA 1234567890',
+            'banner_image' => UploadedFile::fake()->create('banner.jpg', 200, 'image/jpeg'),
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $eventId = $created->json('data.id');
+        $bannerPath = $created->json('data.banner_image');
+
+        Sanctum::actingAs($mahasiswa);
+        $claim = $this->post("/api/events/{$eventId}/claim", [
+            'payment_proof' => UploadedFile::fake()->create('proof.png', 150, 'image/png'),
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $proofPath = $claim->json('data.payment_proof');
+
+        Storage::disk('public')->assertExists($bannerPath);
+        Storage::disk('public')->assertExists($proofPath);
+
+        // Owner menghapus event -> event, tiket terkait, banner_image, dan payment_proof terhapus bersih
+        Sanctum::actingAs($panitia);
+        $this->deleteJson("/api/events/{$eventId}")->assertOk();
+
+        $this->assertDatabaseMissing('events', ['id' => $eventId]);
+        $this->assertDatabaseMissing('tickets', ['event_id' => $eventId]);
+        Storage::disk('public')->assertMissing($bannerPath);
+        Storage::disk('public')->assertMissing($proofPath);
+    }
+
     public function test_uploading_non_image_as_event_banner_is_rejected_with_422(): void
     {
         Storage::fake('public');

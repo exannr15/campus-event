@@ -30,6 +30,7 @@ class TicketResource extends JsonResource
             'payment_proof' => $this->payment_proof,
             'payment_proof_url' => $this->payment_proof ? asset('storage/'.$this->payment_proof) : null,
             'rejection_reason' => $this->rejection_reason,
+            'event_rejected_attempts' => (int) ($this->getAttribute('event_rejected_attempts') ?? 0),
             'claimed_at' => $this->created_at?->toIso8601String(),
             'checked_in_at' => $this->checked_in_at?->toIso8601String(),
             'checked_in_by' => $this->checked_in_by,

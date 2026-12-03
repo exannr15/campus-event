@@ -36,7 +36,7 @@ class EventService
         int $perPage = 15,
     ): LengthAwarePaginator {
         return Event::query()
-            ->with(['user', 'creator'])
+            ->with(['user', 'creator', 'organizers'])
             ->withCount([
                 'waitlists as waitlist_count' => fn ($query) => $query->where('status', WaitlistStatus::WAITING),
             ])
@@ -88,7 +88,7 @@ class EventService
     public function getEventById(int $eventId): Event
     {
         return Event::query()
-            ->with(['user', 'creator'])
+            ->with(['user', 'creator', 'organizers'])
             ->withCount([
                 'waitlists as waitlist_count' => fn ($query) => $query->where('status', WaitlistStatus::WAITING),
             ])
@@ -203,9 +203,9 @@ class EventService
 
     public function deleteEvent(int $eventId, int $panitiaId): void
     {
-        $bannerToDelete = null;
+        $filesToDelete = [];
 
-        DB::transaction(function () use ($eventId, $panitiaId, &$bannerToDelete): void {
+        DB::transaction(function () use ($eventId, $panitiaId, &$filesToDelete): void {
             $event = Event::query()
                 ->where('id', $eventId)
                 ->lockForUpdate()
@@ -213,18 +213,28 @@ class EventService
 
             $this->ensureOwner($event, $panitiaId, 'Anda tidak berhak menghapus event milik panitia lain.');
 
-            if ($event->tickets()->exists()) {
-                $event->update(['status' => EventStatus::CANCELLED]);
-
-                return;
+            if ($event->banner_image !== null) {
+                $filesToDelete[] = $event->banner_image;
             }
 
-            $bannerToDelete = $event->banner_image;
+            $proofPaths = $event->tickets()
+                ->withTrashed()
+                ->whereNotNull('payment_proof')
+                ->pluck('payment_proof')
+                ->all();
+
+            foreach ($proofPaths as $path) {
+                if (is_string($path) && $path !== '') {
+                    $filesToDelete[] = $path;
+                }
+            }
+
+            $event->tickets()->withTrashed()->forceDelete();
             $event->delete();
         }, 3);
 
-        if ($bannerToDelete !== null) {
-            Storage::disk('public')->delete($bannerToDelete);
+        if ($filesToDelete !== []) {
+            Storage::disk('public')->delete($filesToDelete);
         }
     }
 

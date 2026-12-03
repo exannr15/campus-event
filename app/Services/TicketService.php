@@ -10,6 +10,7 @@ use App\Enums\TicketStatus;
 use App\Enums\WaitlistStatus;
 use App\Exceptions\DuplicateTicketClaimException;
 use App\Exceptions\EventNotClaimableException;
+use App\Exceptions\MaxTicketAttemptsExceededException;
 use App\Exceptions\QuotaExhaustedException;
 use App\Exceptions\TicketAlreadyCheckedInException;
 use App\Exceptions\TicketCannotBeCancelledException;
@@ -33,6 +34,8 @@ use Throwable;
 
 class TicketService
 {
+    public const MAX_ATTEMPTS = 2;
+
     public function claimTicket(int $userId, int $eventId, ?UploadedFile $paymentProof = null): Ticket
     {
         $storedProofPath = null;
@@ -48,14 +51,21 @@ class TicketService
                     throw new EventNotClaimableException;
                 }
 
-                $alreadyClaimed = Ticket::query()
+                $hasActiveTicket = Ticket::query()
                     ->where('user_id', $userId)
                     ->where('event_id', $eventId)
+                    ->whereIn('status', [
+                        TicketStatus::PENDING_VERIFICATION,
+                        TicketStatus::CLAIMED,
+                        TicketStatus::CHECKED_IN,
+                    ])
                     ->exists();
 
-                if ($alreadyClaimed) {
+                if ($hasActiveTicket) {
                     throw new DuplicateTicketClaimException;
                 }
+
+                $this->ensureMaxRejectedAttemptsNotReached($userId, $eventId);
 
                 // Cek apakah mahasiswa ini sudah dipromosikan dari Waiting List (slot prioritas untuk event berbayar)
                 $promotedWaitlist = EventWaitlist::query()
@@ -142,6 +152,8 @@ class TicketService
             if ($hasActiveTicket) {
                 throw new DuplicateTicketClaimException('Anda sudah memiliki tiket aktif untuk event ini.');
             }
+
+            $this->ensureMaxRejectedAttemptsNotReached($userId, $eventId);
 
             if ($event->available_quota > 0) {
                 throw new WaitlistConflictException(
@@ -350,7 +362,7 @@ class TicketService
                 'status' => TicketStatus::CANCELLED->value,
             ];
 
-            $ticket->delete();
+            $ticket->forceDelete();
 
             $promoted = $this->promoteNextWaitlistOrRestoreQuota($event);
 
@@ -431,15 +443,68 @@ class TicketService
     }
 
     /**
+     * Menghapus riwayat tiket milik mahasiswa yang berstatus REJECTED atau CANCELLED (soft delete
+     * agar batas maksimal pengajuan ulang 2x tetap terjaga).
+     */
+    public function deleteTicketHistory(User $user, int $ticketId): void
+    {
+        $proofToDelete = null;
+
+        DB::transaction(function () use ($user, $ticketId, &$proofToDelete): void {
+            $ticket = Ticket::query()
+                ->where('id', $ticketId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($ticket === null) {
+                throw new TicketNotFoundException;
+            }
+
+            if (Gate::forUser($user)->denies('delete', $ticket)) {
+                throw new AuthorizationException('Hanya riwayat tiket Anda yang berstatus ditolak atau dibatalkan yang dapat dihapus.');
+            }
+
+            $proofToDelete = $ticket->payment_proof;
+
+            if ($proofToDelete !== null) {
+                $ticket->update(['payment_proof' => null]);
+            }
+
+            $ticket->delete();
+        }, 3);
+
+        if ($proofToDelete !== null) {
+            Storage::disk('public')->delete($proofToDelete);
+        }
+    }
+
+    /**
      * @return Collection<int, Ticket>
      */
     public function getUserTickets(int $userId): Collection
     {
-        return Ticket::query()
+        $tickets = Ticket::query()
             ->with('event.user')
             ->where('user_id', $userId)
             ->latest()
             ->get();
+
+        if ($tickets->isNotEmpty()) {
+            $eventIds = $tickets->pluck('event_id')->unique()->values();
+            $rejectedCounts = Ticket::withTrashed()
+                ->selectRaw('event_id, COUNT(*) as total')
+                ->where('user_id', $userId)
+                ->whereIn('event_id', $eventIds)
+                ->where('status', TicketStatus::REJECTED)
+                ->groupBy('event_id')
+                ->pluck('total', 'event_id');
+
+            $tickets->each(function (Ticket $ticket) use ($rejectedCounts): void {
+                $ticket->setAttribute('event_rejected_attempts', (int) ($rejectedCounts[$ticket->event_id] ?? 0));
+            });
+        }
+
+        return $tickets;
     }
 
     /**
@@ -461,6 +526,22 @@ class TicketService
             })
             ->oldest()
             ->get();
+    }
+
+    /**
+     * Pastikan mahasiswa belum mencapai batas maksimal penolakan (MAX_ATTEMPTS = 2) pada event yang sama.
+     */
+    private function ensureMaxRejectedAttemptsNotReached(int $userId, int $eventId): void
+    {
+        $rejectedCount = Ticket::withTrashed()
+            ->where('user_id', $userId)
+            ->where('event_id', $eventId)
+            ->where('status', TicketStatus::REJECTED)
+            ->count();
+
+        if ($rejectedCount >= self::MAX_ATTEMPTS) {
+            throw new MaxTicketAttemptsExceededException;
+        }
     }
 
     /**

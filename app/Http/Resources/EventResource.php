@@ -25,7 +25,7 @@ class EventResource extends JsonResource
             ? $this->user
             : ($this->relationLoaded('creator') ? $this->creator : null);
 
-        $viewer = $request->user();
+        $viewer = $request->user() ?? $request->user('sanctum');
         $myOrganizerRole = $viewer !== null && $viewer->isPanitia()
             ? $this->getOrganizerRoleFor($viewer)
             : null;

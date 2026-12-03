@@ -52,6 +52,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::delete('/events/{event}/waitlist', [TicketController::class, 'leaveWaitlist'])->whereNumber('event');
         Route::get('/my-waitlists', [TicketController::class, 'myWaitlists']);
         Route::post('/tickets/{ticket}/cancel', [TicketController::class, 'cancel'])->whereNumber('ticket');
+        Route::delete('/tickets/{ticket}', [TicketController::class, 'destroy'])->whereNumber('ticket');
         Route::get('/my-tickets', [TicketController::class, 'myTickets']);
     });
 });

@@ -4,21 +4,25 @@
 
 @section('content')
 <div class="container py-4 py-lg-5">
-    <!-- Header Admin Control Center -->
+    <!-- Header Dashboard Panitia -->
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <span class="text-primary fw-semibold small text-uppercase" style="letter-spacing: 0.06em;">Admin Control Center</span>
-            <h1 class="h3 fw-bold mb-1 mt-1">Dashboard Panitia BEM/Fakultas</h1>
+            <h1 class="h3 fw-bold mb-1">Dashboard Panitia BEM/Fakultas</h1>
             <p class="text-muted small mb-0">
-                Selamat datang, <strong class="text-dark" id="panitiaGreeting">-</strong> &bull; Menampilkan khusus acara &amp; statistik milik akun Anda.
+                Selamat datang, <strong class="text-dark" id="panitiaGreeting">-</strong> &bull; Menampilkan khusus acara &amp; statistik milik tim Anda.
             </p>
         </div>
-        <button type="button" class="btn btn-outline-primary btn-sm rounded-3 px-3 py-2 fw-semibold btn-lift" id="btnRefreshPanitia">
-            <i class="bi bi-arrow-clockwise me-1"></i>Perbarui Statistik
-        </button>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-brand btn-sm px-3 py-2" data-bs-toggle="modal" data-bs-target="#createEventModal">
+                <i class="bi bi-plus-circle me-1"></i>Buat Event Baru
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm rounded-3 px-3 py-2 fw-semibold btn-lift" id="btnRefreshPanitia">
+                <i class="bi bi-arrow-clockwise me-1"></i>Perbarui Statistik
+            </button>
+        </div>
     </div>
 
-    <!-- 4 KPI Summary Cards dengan Soft Tinted Icon Box -->
+    <!-- 4 KPI Summary Cards -->
     <div class="row g-3 mb-4">
         <div class="col-6 col-lg-3">
             <div class="kpi-card h-100 d-flex align-items-center gap-3">
@@ -27,7 +31,7 @@
                 </div>
                 <div>
                     <div class="small text-muted fw-medium">Total Event</div>
-                    <div class="h3 fw-bold mb-0 font-display text-dark" id="kpiTotalEvents">0</div>
+                    <div class="h3 fw-bold mb-0 font-display tabular-nums text-dark" id="kpiTotalEvents">0</div>
                 </div>
             </div>
         </div>
@@ -38,7 +42,7 @@
                 </div>
                 <div>
                     <div class="small text-muted fw-medium">Total Kuota</div>
-                    <div class="h3 fw-bold mb-0 font-display text-dark" id="kpiTotalQuota">0</div>
+                    <div class="h3 fw-bold mb-0 font-display tabular-nums text-dark" id="kpiTotalQuota">0</div>
                 </div>
             </div>
         </div>
@@ -49,7 +53,7 @@
                 </div>
                 <div>
                     <div class="small text-muted fw-medium">Tiket Terklaim</div>
-                    <div class="h3 fw-bold mb-0 font-display text-success" id="kpiClaimed">0</div>
+                    <div class="h3 fw-bold mb-0 font-display tabular-nums text-success" id="kpiClaimed">0</div>
                 </div>
             </div>
         </div>
@@ -60,42 +64,39 @@
                 </div>
                 <div>
                     <div class="small text-muted fw-medium">Sisa Kuota</div>
-                    <div class="h3 fw-bold mb-0 font-display text-warning" id="kpiAvailable">0</div>
+                    <div class="h3 fw-bold mb-0 font-display tabular-nums text-warning" id="kpiAvailable">0</div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="row g-4">
-        <!-- Kolom Kiri: QR Check-In Kiosk + Form Buat Event -->
-        <div class="col-lg-5">
-            <!-- Panel Check-In QR (Scanner Kiosk) -->
-            <div class="card-elevated mb-4 overflow-hidden">
+    <!-- Main Content: Proporsi Lega 4:8 (Bebas Horizontal Scrollbar) -->
+    <div class="row g-4 align-items-start">
+        <!-- Kolom Kiri (4/12): Scanner Kiosk -->
+        <div class="col-lg-4">
+            <div class="card-elevated overflow-hidden">
                 <div class="kiosk-header p-4 d-flex justify-content-between align-items-center gap-2">
                     <div>
-                        <div class="small text-info fw-semibold text-uppercase mb-1" style="letter-spacing: 0.08em;">
-                            <i class="bi bi-broadcast me-1"></i>Scanner Kiosk
-                        </div>
-                        <h2 class="h5 fw-bold mb-0 text-white">Validasi Check-In QR</h2>
-                        <small class="text-white-50">Validasi sekali pakai — tiket terpakai otomatis ditolak.</small>
+                        <h2 class="h5 fw-bold mb-1 text-white"><i class="bi bi-qr-code-scan text-info me-2"></i>Validasi Check-In QR</h2>
+                        <small style="color: rgba(226, 232, 240, 0.86);">Validasi sekali pakai secara real-time.</small>
                     </div>
-                    <button type="button" class="btn btn-light btn-sm rounded-3 fw-semibold px-3 py-2 text-primary btn-lift" id="btnToggleScanner">
-                        <i class="bi bi-camera-video me-1"></i>Buka Kamera
+                    <button type="button" class="btn btn-light btn-sm rounded-3 fw-semibold px-3 py-2 text-primary btn-lift" id="btnToggleScanner" title="Buka Pemindai Kamera QR" aria-label="Buka Pemindai Kamera QR">
+                        <i class="bi bi-camera-video me-1"></i>Kamera
                     </button>
                 </div>
                 <div class="p-4">
                     <div id="qrReaderWrapper" class="d-none mb-3">
                         <div id="qrReader" class="rounded-3 overflow-hidden border border-2 border-primary-subtle"></div>
                         <div class="small text-muted text-center mt-2">
-                            <i class="bi bi-qr-code-scan me-1 text-primary"></i>Arahkan kamera ke QR Code e-ticket mahasiswa
+                            <i class="bi bi-qr-code-scan me-1 text-primary"></i>Arahkan kamera ke QR Code e-ticket
                         </div>
                     </div>
 
                     <form id="checkInForm" class="mb-3">
-                        <label for="ticketCodeInput" class="form-label small fw-semibold text-secondary">Kode Tiket (Scan Kamera / Input Manual)</label>
+                        <label for="ticketCodeInput" class="form-label small fw-semibold text-secondary">Kode Tiket (Scan / Input Manual)</label>
                         <div class="d-flex flex-column gap-2">
-                            <input type="text" id="ticketCodeInput" class="form-control form-control-lg form-control-modern ticket-code-mono" placeholder="EVT-xxxxxxxx-xxxx-..." required>
-                            <button type="submit" id="btnCheckIn" class="btn btn-success btn-lg rounded-3 fw-bold py-2 btn-lift">
+                            <input type="text" id="ticketCodeInput" class="form-control form-control-modern ticket-code-mono" placeholder="EVT-xxxxxxxx-xxxx-..." required>
+                            <button type="submit" id="btnCheckIn" class="btn btn-success rounded-3 fw-bold py-2 btn-lift">
                                 <i class="bi bi-check2-circle me-2"></i>Validasi Check-In
                             </button>
                         </div>
@@ -105,37 +106,80 @@
                     <div id="checkInResult" class="d-none"></div>
                 </div>
             </div>
+        </div>
 
-            <!-- Panel Buat Event Baru -->
+        <!-- Kolom Kanan (8/12): Verifikasi Pembayaran + Daftar Event Card-Rows Modern -->
+        <div class="col-lg-8">
+            <!-- Panel Verifikasi Pembayaran -->
+            <div class="card-elevated overflow-hidden mb-4">
+                <div class="bg-white border-bottom px-4 py-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2 class="h5 fw-bold mb-0"><i class="bi bi-receipt-cutoff text-warning me-2"></i>Verifikasi Pembayaran</h2>
+                        <small class="text-muted">Periksa bukti transfer mahasiswa untuk mengaktifkan QR Code tiket berbayar.</small>
+                    </div>
+                    <span class="badge badge-amber rounded-pill px-3 py-2 fw-semibold" id="pendingPaymentsCount">0 Menunggu</span>
+                </div>
+                <div class="p-3" id="pendingPaymentsTable">
+                    <div class="text-center py-3 text-muted small">Memuat antrean verifikasi...</div>
+                </div>
+            </div>
+
+            <!-- Panel Daftar Event Saya (Modern Card-Row Layout) -->
             <div class="card-elevated overflow-hidden">
-                <div class="bg-white border-bottom px-4 py-3">
-                    <h2 class="h5 fw-bold mb-0"><i class="bi bi-plus-circle-fill text-primary me-2"></i>Buat Event Kampus Baru</h2>
+                <div class="bg-white border-bottom px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h2 class="h5 fw-bold mb-0"><i class="bi bi-collection-fill text-primary me-2"></i>Daftar Event Saya</h2>
+                        <small class="text-muted">Kelola kuota, tim petugas gate, laporan peserta, dan status acara Anda.</small>
+                    </div>
+                </div>
+                <div class="p-3 p-md-4 d-flex flex-column gap-3" id="panitiaEventsTable">
+                    <div class="text-center py-5 text-muted">
+                        <div class="spinner-border spinner-border-sm text-primary me-2"></div>Memuat data event...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Buat Event Kampus Baru -->
+<div class="modal fade" id="createEventModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+            <div class="modal-header border-bottom bg-light">
+                <div>
+                    <h5 class="modal-title fw-bold font-display"><i class="bi bi-plus-circle-fill text-primary me-2"></i>Buat Event Kampus Baru</h5>
                     <small class="text-muted">Sisa kuota otomatis mengikuti total kuota yang Anda isi.</small>
                 </div>
-                <div class="p-4">
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="createEventForm">
+                <div class="modal-body p-4">
                     <div id="createEventAlert" class="alert d-none small rounded-3"></div>
-                    <form id="createEventForm">
-                        <div class="mb-3">
+                    <div class="row g-3">
+                        <div class="col-12">
                             <label for="evTitle" class="form-label small fw-semibold text-secondary">Judul Event</label>
                             <input type="text" id="evTitle" class="form-control form-control-modern" placeholder="Contoh: Seminar Nasional AI 2026" required>
                         </div>
-                        <div class="mb-3">
+                        <div class="col-12">
                             <label for="evDescription" class="form-label small fw-semibold text-secondary">Deskripsi</label>
                             <textarea id="evDescription" class="form-control form-control-modern" rows="2" placeholder="Deskripsi singkat acara..."></textarea>
                         </div>
-                        <div class="row g-2 mb-3">
-                            <div class="col-sm-7">
-                                <label for="evDate" class="form-label small fw-semibold text-secondary">Tanggal &amp; Waktu</label>
-                                <input type="datetime-local" id="evDate" class="form-control form-control-modern" required>
-                            </div>
-                            <div class="col-sm-5">
-                                <label for="evQuota" class="form-label small fw-semibold text-secondary">Total Kuota</label>
-                                <input type="number" id="evQuota" class="form-control form-control-modern" min="1" value="50" required>
-                            </div>
+                        <div class="col-md-5">
+                            <label for="evDate" class="form-label small fw-semibold text-secondary">Tanggal &amp; Waktu</label>
+                            <input type="datetime-local" id="evDate" class="form-control form-control-modern" required>
                         </div>
-                        <div class="mb-3">
+                        <div class="col-md-4">
+                            <label for="evLocation" class="form-label small fw-semibold text-secondary">Lokasi</label>
+                            <input type="text" id="evLocation" class="form-control form-control-modern" placeholder="Auditorium Fakultas..." required>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="evQuota" class="form-label small fw-semibold text-secondary">Total Kuota</label>
+                            <input type="number" id="evQuota" class="form-control form-control-modern" min="1" value="50" required>
+                        </div>
+                        <div class="col-12">
                             <label class="form-label small fw-semibold text-secondary d-block">Jenis Tiket</label>
-                            <div class="d-flex gap-3">
+                            <div class="d-flex gap-4">
                                 <div class="form-check">
                                     <input class="form-check-input" type="radio" name="evTicketType" id="evTicketFree" value="free" checked>
                                     <label class="form-check-label small fw-medium" for="evTicketFree">Gratis (Free)</label>
@@ -146,99 +190,44 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="mb-3 d-none" id="evPriceWrapper">
-                            <label for="evPrice" class="form-label small fw-semibold text-secondary">Nominal HTM (Rupiah)</label>
-                            <div class="input-group mb-2">
-                                <span class="input-group-text rounded-start-3">Rp</span>
-                                <input type="number" id="evPrice" class="form-control form-control-modern" min="0" step="1000" value="0" placeholder="25000">
+                        <div class="col-12 d-none" id="evPriceWrapper">
+                            <div class="row g-3 bg-light border rounded-3 p-3">
+                                <div class="col-md-5">
+                                    <label for="evPrice" class="form-label small fw-semibold text-secondary">Nominal HTM (Rupiah)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text rounded-start-3">Rp</span>
+                                        <input type="number" id="evPrice" class="form-control form-control-modern" min="0" step="1000" value="0" placeholder="25000">
+                                    </div>
+                                </div>
+                                <div class="col-md-7">
+                                    <label for="evPaymentInfo" class="form-label small fw-semibold text-secondary">Info Rekening / Metode Pembayaran</label>
+                                    <textarea id="evPaymentInfo" class="form-control form-control-modern" rows="2" placeholder="BCA 1234567890 a.n. BEM Fakultas / DANA 0812xxxx"></textarea>
+                                </div>
                             </div>
-                            <div class="form-text mb-3">Masukkan angka tanpa titik, contoh: 25000.</div>
-                            <label for="evPaymentInfo" class="form-label small fw-semibold text-secondary">Info Rekening / Metode Pembayaran</label>
-                            <textarea id="evPaymentInfo" class="form-control form-control-modern" rows="2" placeholder="BCA 1234567890 a.n. BEM Fakultas / DANA 0812xxxx"></textarea>
-                            <div class="form-text">Wajib diisi untuk event berbayar agar mahasiswa mengetahui tujuan transfer.</div>
                         </div>
-                        <div class="mb-3">
-                            <label for="evLocation" class="form-label small fw-semibold text-secondary">Lokasi</label>
-                            <input type="text" id="evLocation" class="form-control form-control-modern" placeholder="Auditorium Fakultas..." required>
-                        </div>
-                        <div class="mb-4">
+                        <div class="col-12">
                             <label for="evBannerImage" class="form-label small fw-semibold text-secondary">Poster / Banner Event (Opsional, JPG/PNG/WEBP, maks. 2 MB)</label>
                             <input type="file" id="evBannerImage" class="form-control form-control-modern" accept="image/jpeg,image/png,image/webp">
                         </div>
-                        <button type="submit" id="btnCreateEvent" class="btn btn-brand w-100 py-2">
-                            <i class="bi bi-calendar-plus me-2"></i>Simpan Event
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
-
-        <!-- Kolom Kanan: Tabel Daftar Event & Kuota + Verifikasi Pembayaran -->
-        <div class="col-lg-7">
-            <div class="card-elevated overflow-hidden mb-4">
-                <div class="bg-white border-bottom px-4 py-3 d-flex justify-content-between align-items-center">
-                    <div>
-                        <h2 class="h5 fw-bold mb-0"><i class="bi bi-receipt-cutoff text-warning me-2"></i>Verifikasi Pembayaran</h2>
-                        <small class="text-muted">Periksa bukti transfer mahasiswa untuk mengaktifkan QR Code tiket berbayar.</small>
-                    </div>
-                    <span class="badge badge-amber rounded-pill px-3 py-2 fw-semibold" id="pendingPaymentsCount">0 Menunggu</span>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-hover table-modern align-middle mb-0">
-                        <thead class="text-uppercase">
-                            <tr>
-                                <th class="ps-4">Mahasiswa</th>
-                                <th>Event &amp; HTM</th>
-                                <th class="text-end pe-4">Verifikasi</th>
-                            </tr>
-                        </thead>
-                        <tbody id="pendingPaymentsTable">
-                            <tr>
-                                <td colspan="3" class="text-center py-4 text-muted small">Memuat antrean verifikasi...</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div class="card-elevated overflow-hidden">
-                <div class="bg-white border-bottom px-4 py-3 d-flex justify-content-between align-items-center">
-                    <div>
-                        <h2 class="h5 fw-bold mb-0"><i class="bi bi-table text-primary me-2"></i>Daftar Event &amp; Statistik Kuota</h2>
-                        <small class="text-muted">Pantau keterisian kuota, unduh CSV peserta, atau ubah kapasitas event.</small>
                     </div>
                 </div>
-                <div class="table-responsive">
-                    <table class="table table-hover table-modern align-middle mb-0">
-                        <thead class="text-uppercase">
-                            <tr>
-                                <th class="ps-4">Event</th>
-                                <th>Kuota (Sisa / Total)</th>
-                                <th>HTM</th>
-                                <th>Status</th>
-                                <th class="text-end pe-4">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody id="panitiaEventsTable">
-                            <tr>
-                                <td colspan="5" class="text-center py-5 text-muted">
-                                    <div class="spinner-border spinner-border-sm text-primary me-2"></div>Memuat data event...
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" id="btnCreateEvent" class="btn btn-brand px-4">
+                        <i class="bi bi-calendar-plus me-1"></i>Simpan Event
+                    </button>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
 </div>
 
-<!-- Modal Edit Kuota -->
+<!-- Modal Edit Kuota & Banner -->
 <div class="modal fade" id="editQuotaModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 rounded-4 shadow-lg">
             <div class="modal-header border-bottom">
-                <h5 class="modal-title fw-bold font-display">Ubah Kuota Event</h5>
+                <h5 class="modal-title fw-bold font-display">Edit Event (Kuota &amp; Banner)</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form id="editQuotaForm">
@@ -259,7 +248,7 @@
                 </div>
                 <div class="modal-footer border-top">
                     <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-brand px-4" id="btnSaveQuota">Simpan Kuota</button>
+                    <button type="submit" class="btn btn-brand px-4" id="btnSaveQuota">Simpan Perubahan</button>
                 </div>
             </form>
         </div>
@@ -321,7 +310,7 @@
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
             <div class="modal-header border-bottom bg-light">
-                <h5 class="modal-title fw-bold font-display"><i class="bi bi-people-fill text-primary me-2"></i><span id="teamModalTitle">Kelola Tim Panitia</span></h5>
+                <h5 class="modal-title fw-bold font-display"><i class="bi bi-people-fill text-primary me-2"></i><span id="teamModalTitle">Kelola Tim Gate</span></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4">
@@ -403,6 +392,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     document.getElementById('panitiaGreeting').textContent = user.name;
 
+    const createEventModal = new bootstrap.Modal(document.getElementById('createEventModal'));
     const editQuotaModal = new bootstrap.Modal(document.getElementById('editQuotaModal'));
     const participantsModal = new bootstrap.Modal(document.getElementById('participantsModal'));
     const paymentProofModal = new bootstrap.Modal(document.getElementById('paymentProofModal'));
@@ -438,7 +428,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </span>
                 </td>
                 <td class="text-end pe-3">
-                    <button type="button" class="btn btn-outline-danger btn-sm btn-remove-member" data-user-id="${m.id}">
+                    <button type="button" class="btn btn-outline-danger btn-sm btn-remove-member" data-user-id="${m.id}" title="Hapus Akses Petugas">
                         <i class="bi bi-trash"></i>
                     </button>
                 </td>
@@ -494,12 +484,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     async function loadPendingPayments() {
-        const tbody = document.getElementById('pendingPaymentsTable');
+        const container = document.getElementById('pendingPaymentsTable');
         const badge = document.getElementById('pendingPaymentsCount');
         const { ok, payload } = await window.CampusApi.request('/api/panitia/pending-payments');
 
         if (!ok) {
-            tbody.innerHTML = `<tr><td colspan="3" class="text-danger text-center py-3 small">${window.CampusApi.escapeHtml(payload?.message || 'Gagal memuat antrean verifikasi.')}</td></tr>`;
+            container.innerHTML = `<div class="text-danger text-center py-3 small">${window.CampusApi.escapeHtml(payload?.message || 'Gagal memuat antrean verifikasi.')}</div>`;
             return;
         }
 
@@ -507,35 +497,34 @@ document.addEventListener('DOMContentLoaded', async () => {
         badge.textContent = `${tickets.length} Menunggu`;
 
         if (tickets.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-muted small"><i class="bi bi-check2-all text-success me-1"></i>Tidak ada bukti pembayaran yang menunggu verifikasi.</td></tr>';
+            container.innerHTML = '<div class="text-center py-3 text-muted small"><i class="bi bi-check2-all text-success me-1"></i>Tidak ada bukti pembayaran yang menunggu verifikasi.</div>';
             return;
         }
 
-        tbody.innerHTML = tickets.map(t => `
-            <tr>
-                <td class="ps-4">
-                    <div class="fw-semibold small text-dark">${window.CampusApi.escapeHtml(t.user?.name || '-')}</div>
-                    <div class="text-muted" style="font-size: 0.75rem;">${window.CampusApi.escapeHtml(t.user?.nim || '-')} &bull; ${window.CampusApi.escapeHtml(t.user?.university || '-')}</div>
-                </td>
-                <td>
-                    <div class="fw-semibold small text-dark">${window.CampusApi.escapeHtml(t.event?.title || '-')}</div>
-                    <div class="mt-1">${window.CampusApi.ticketPriceBadge(t.event?.price)}</div>
-                </td>
-                <td class="text-end pe-4 text-nowrap">
-                    <button type="button" class="btn btn-outline-primary btn-sm rounded-3 fw-semibold btn-preview-proof"
-                        data-ticket-id="${t.id}"
-                        data-proof-url="${window.CampusApi.escapeHtml(t.payment_proof_url || '')}"
-                        data-student="${window.CampusApi.escapeHtml(t.user?.name || '-')}"
-                        data-meta="${window.CampusApi.escapeHtml(`${t.user?.nim || '-'} • ${t.user?.phone || '-'} • ${t.user?.university || '-'}`)}"
-                        data-event="${window.CampusApi.escapeHtml(t.event?.title || '-')}"
-                        data-price="${window.CampusApi.escapeHtml(window.CampusApi.formatRupiah(t.event?.price || 0))}">
-                        <i class="bi bi-eye me-1"></i>Lihat Bukti Transfer
-                    </button>
-                </td>
-            </tr>
-        `).join('');
+        container.innerHTML = `
+            <div class="d-flex flex-column gap-2">
+                ${tickets.map(t => `
+                    <div class="border rounded-3 p-3 bg-light d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div>
+                            <div class="fw-semibold small text-dark">${window.CampusApi.escapeHtml(t.user?.name || '-')} <span class="text-muted fw-normal">(${window.CampusApi.escapeHtml(t.user?.nim || '-')})</span></div>
+                            <div class="small text-secondary">${window.CampusApi.escapeHtml(t.event?.title || '-')} &bull; ${window.CampusApi.ticketPriceBadge(t.event?.price)}</div>
+                        </div>
+                        <button type="button" class="btn btn-outline-primary btn-sm rounded-3 fw-semibold btn-preview-proof"
+                            data-ticket-id="${t.id}"
+                            data-proof-url="${window.CampusApi.escapeHtml(t.payment_proof_url || '')}"
+                            data-student="${window.CampusApi.escapeHtml(t.user?.name || '-')}"
+                            data-meta="${window.CampusApi.escapeHtml(`${t.user?.nim || '-'} • ${t.user?.phone || '-'} • ${t.user?.university || '-'}`)}"
+                            data-event="${window.CampusApi.escapeHtml(t.event?.title || '-')}"
+                            data-price="${window.CampusApi.escapeHtml(window.CampusApi.formatRupiah(t.event?.price || 0))}"
+                            title="Preview Bukti Transfer">
+                            <i class="bi bi-eye me-1"></i>Lihat Bukti Transfer
+                        </button>
+                    </div>
+                `).join('')}
+            </div>
+        `;
 
-        tbody.querySelectorAll('.btn-preview-proof').forEach(btn => {
+        container.querySelectorAll('.btn-preview-proof').forEach(btn => {
             btn.addEventListener('click', () => {
                 document.getElementById('verifyPaymentAlert').classList.add('d-none');
                 document.getElementById('verifyRejectionReason').value = '';
@@ -588,11 +577,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('btnRejectPayment').addEventListener('click', () => handleVerifyPayment('reject'));
 
     async function loadEvents() {
-        const tbody = document.getElementById('panitiaEventsTable');
+        const container = document.getElementById('panitiaEventsTable');
         const { ok, payload } = await window.CampusApi.request('/api/panitia/events?per_page=50');
 
         if (!ok) {
-            tbody.innerHTML = `<tr><td colspan="5" class="text-danger text-center py-4">${window.CampusApi.escapeHtml(payload?.message || 'Gagal memuat event.')}</td></tr>`;
+            container.innerHTML = `<div class="alert alert-danger rounded-3 mb-0">${window.CampusApi.escapeHtml(payload?.message || 'Gagal memuat event.')}</div>`;
             return;
         }
 
@@ -607,11 +596,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('kpiAvailable').textContent = availableQuota;
 
         if (items.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-5 text-muted">Belum ada event kampus. Silakan buat event pertama Anda di panel kiri.</td></tr>`;
+            container.innerHTML = `
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-calendar-plus display-6 opacity-50 mb-2 d-block"></i>
+                    <div class="fw-semibold text-dark mb-1">Belum ada event kampus</div>
+                    <div class="small">Klik tombol <strong>Buat Event Baru</strong> di kanan atas untuk memulai.</div>
+                </div>
+            `;
             return;
         }
 
-        tbody.innerHTML = items.map(ev => {
+        container.innerHTML = items.map(ev => {
             const availPct = ev.total_quota > 0 ? Math.round((ev.available_quota / ev.total_quota) * 100) : 0;
             const isSoldOut = ev.available_quota <= 0;
             const barClass = window.CampusApi.quotaBarClass(ev.available_quota, ev.total_quota);
@@ -630,69 +625,75 @@ document.addEventListener('DOMContentLoaded', async () => {
             const isOwner = role === 'OWNER';
             const canExport = role === 'OWNER' || role === 'CO_ORGANIZER';
             const waitlistBadge = ev.waitlist_count > 0
-                ? `<span class="badge badge-amber rounded-pill ms-1" title="Antrean Waiting List"><i class="bi bi-hourglass-split me-1"></i>${ev.waitlist_count} antrean</span>`
+                ? `<span class="badge badge-amber rounded-pill" title="Antrean Waiting List"><i class="bi bi-hourglass-split me-1"></i>${ev.waitlist_count} antrean</span>`
                 : '';
 
             return `
-                <tr>
-                    <td class="ps-4">
-                        <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
-                            <span class="badge rounded-pill ${roleBadgeClass}" style="font-size: 0.65rem;">${window.CampusApi.escapeHtml(roleLabel)}</span>
+                <div class="border rounded-4 p-3 p-md-4 bg-white shadow-sm">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="badge rounded-pill ${roleBadgeClass}" style="font-size: 0.68rem;">${window.CampusApi.escapeHtml(roleLabel)}</span>
+                            <span class="badge rounded-pill px-2 py-1 ${isSoldOut ? 'badge-rose' : 'badge-emerald-soft'}">
+                                ${isSoldOut ? 'Kuota Habis' : window.CampusApi.escapeHtml(statusLabel)}
+                            </span>
+                            ${window.CampusApi.ticketPriceBadge(ev.price)}
                             ${waitlistBadge}
                         </div>
-                        <div class="fw-bold text-dark">${window.CampusApi.escapeHtml(ev.title)}</div>
-                        <div class="small text-muted mt-1">
-                            <i class="bi bi-calendar-event text-primary me-1"></i>${window.CampusApi.formatDate(ev.event_date)}
-                            <span class="mx-1">&bull;</span>
-                            <i class="bi bi-geo-alt text-danger me-1"></i>${window.CampusApi.escapeHtml(ev.location)}
-                        </div>
-                    </td>
-                    <td style="min-width: 165px;">
-                        <div class="small fw-semibold ${isSoldOut ? 'text-danger' : 'text-dark'}">
-                            ${ev.available_quota} / ${ev.total_quota} <span class="text-muted fw-normal">(${ev.claimed_count} klaim)</span>
-                        </div>
-                        <div class="quota-progress mt-2">
-                            <div class="progress-bar ${barClass}" style="width: ${availPct}%; height: 100%;"></div>
-                        </div>
-                    </td>
-                    <td class="text-nowrap">${window.CampusApi.ticketPriceBadge(ev.price)}</td>
-                    <td>
-                        <span class="badge rounded-pill px-2 py-1 ${isSoldOut ? 'badge-rose' : 'badge-emerald-soft'}">
-                            ${isSoldOut ? 'Kuota Habis' : window.CampusApi.escapeHtml(statusLabel)}
-                        </span>
-                    </td>
-                    <td class="text-end pe-4 text-nowrap">
-                        <div class="btn-group btn-group-sm" role="group">
-                            ${isOwner ? `
-                                <button type="button" class="btn btn-outline-dark btn-manage-team" data-id="${ev.id}" data-title="${window.CampusApi.escapeHtml(ev.title)}" title="Kelola Tim Gate / Co-Organizer">
-                                    <i class="bi bi-person-badge"></i>
-                                </button>
-                            ` : ''}
+                        <div class="d-flex flex-wrap gap-1" role="group" aria-label="Aksi Event">
+                            <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 btn-icon-action btn-view-participants" data-id="${ev.id}" data-title="${window.CampusApi.escapeHtml(ev.title)}" data-waitlist="${ev.waitlist_count || 0}" title="Detail &amp; Peserta" aria-label="Detail dan Peserta">
+                                <i class="bi bi-people"></i>
+                            </button>
                             ${canExport ? `
-                                <button type="button" class="btn btn-outline-success btn-export-csv" data-id="${ev.id}" data-title="${window.CampusApi.escapeHtml(ev.title)}" title="Export CSV">
+                                <button type="button" class="btn btn-outline-success btn-sm rounded-3 btn-icon-action btn-export-csv" data-id="${ev.id}" data-title="${window.CampusApi.escapeHtml(ev.title)}" title="Export Laporan" aria-label="Export Laporan CSV">
                                     <i class="bi bi-file-earmark-spreadsheet"></i>
                                 </button>
                             ` : ''}
-                            <button type="button" class="btn btn-outline-secondary btn-view-participants" data-id="${ev.id}" data-title="${window.CampusApi.escapeHtml(ev.title)}" data-waitlist="${ev.waitlist_count || 0}" title="Lihat Peserta">
-                                <i class="bi bi-people"></i>
-                            </button>
                             ${isOwner ? `
-                                <button type="button" class="btn btn-outline-primary btn-edit-quota"
+                                <button type="button" class="btn btn-outline-dark btn-sm rounded-3 btn-icon-action btn-manage-team" data-id="${ev.id}" data-title="${window.CampusApi.escapeHtml(ev.title)}" title="Kelola Tim Gate" aria-label="Kelola Tim Gate">
+                                    <i class="bi bi-person-badge"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-primary btn-sm rounded-3 btn-icon-action btn-edit-quota"
                                     data-id="${ev.id}"
                                     data-title="${window.CampusApi.escapeHtml(ev.title)}"
                                     data-total="${ev.total_quota}"
                                     data-claimed="${ev.claimed_count}"
-                                    title="Ubah Kuota / Banner">
+                                    title="Edit Event"
+                                    aria-label="Edit Event">
                                     <i class="bi bi-sliders"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-danger btn-sm rounded-3 btn-icon-action btn-delete-event"
+                                    data-id="${ev.id}"
+                                    data-title="${window.CampusApi.escapeHtml(ev.title)}"
+                                    title="Hapus Event"
+                                    aria-label="Hapus Event">
+                                    <i class="bi bi-trash"></i>
                                 </button>
                             ` : ''}
                         </div>
-                    </td>
-                </tr>
+                    </div>
+
+                    <h3 class="h6 fw-bold text-dark mb-1">${window.CampusApi.escapeHtml(ev.title)}</h3>
+                    <div class="d-flex flex-wrap gap-3 small text-muted mb-3">
+                        <span><i class="bi bi-calendar-event text-primary me-1"></i>${window.CampusApi.formatDate(ev.event_date)}</span>
+                        <span><i class="bi bi-geo-alt-fill text-danger me-1"></i>${window.CampusApi.escapeHtml(ev.location)}</span>
+                    </div>
+
+                    <div class="bg-light rounded-3 p-3">
+                        <div class="d-flex justify-content-between align-items-center small mb-1">
+                            <span class="fw-semibold ${isSoldOut ? 'text-danger' : 'text-dark'}">
+                                Sisa Kuota: ${ev.available_quota} / ${ev.total_quota}
+                            </span>
+                            <span class="text-muted">${ev.claimed_count} tiket diklaim (${availPct}% tersisa)</span>
+                        </div>
+                        <div class="quota-progress">
+                            <div class="progress-bar ${barClass}" style="width: ${availPct}%; height: 100%;"></div>
+                        </div>
+                    </div>
+                </div>
             `;
         }).join('');
 
-        tbody.querySelectorAll('.btn-manage-team').forEach(btn => {
+        container.querySelectorAll('.btn-manage-team').forEach(btn => {
             btn.addEventListener('click', async () => {
                 document.getElementById('teamAlert').classList.add('d-none');
                 document.getElementById('teamEventId').value = btn.dataset.id;
@@ -702,7 +703,28 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         });
 
-        tbody.querySelectorAll('.btn-export-csv').forEach(btn => {
+        container.querySelectorAll('.btn-delete-event').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const confirmed = confirm('Yakin ingin menghapus event ini beserta data tiket terkait?');
+                if (!confirmed) return;
+
+                btn.disabled = true;
+                const { ok, payload } = await window.CampusApi.request(`/api/events/${btn.dataset.id}`, {
+                    method: 'DELETE',
+                });
+
+                if (!ok) {
+                    btn.disabled = false;
+                    window.CampusApi.showToast(payload?.message || 'Gagal menghapus event.', 'danger');
+                    return;
+                }
+
+                window.CampusApi.showToast(payload?.message || 'Event berhasil dihapus.', 'success');
+                await Promise.all([loadEvents(), loadPendingPayments()]);
+            });
+        });
+
+        container.querySelectorAll('.btn-export-csv').forEach(btn => {
             btn.addEventListener('click', async () => {
                 btn.disabled = true;
 
@@ -722,7 +744,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         });
 
-        tbody.querySelectorAll('.btn-edit-quota').forEach(btn => {
+        container.querySelectorAll('.btn-edit-quota').forEach(btn => {
             btn.addEventListener('click', () => {
                 document.getElementById('editQuotaAlert').classList.add('d-none');
                 document.getElementById('editEventId').value = btn.dataset.id;
@@ -733,7 +755,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         });
 
-        tbody.querySelectorAll('.btn-view-participants').forEach(btn => {
+        container.querySelectorAll('.btn-view-participants').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const wl = Number(btn.dataset.waitlist || 0);
                 document.getElementById('participantsModalTitle').textContent = `Peserta — ${btn.dataset.title}${wl > 0 ? ` (${wl} Waiting List)` : ''}`;
@@ -848,6 +870,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         evTicketFree.checked = true;
         evPriceInput.value = 0;
         syncTicketPriceVisibility();
+        createEventModal.hide();
         window.CampusApi.showToast('Event baru berhasil dibuat!', 'success');
         await loadEvents();
     });
@@ -959,7 +982,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         scannerRunning = false;
         qrReaderWrapper.classList.add('d-none');
-        btnToggleScanner.innerHTML = '<i class="bi bi-camera-video me-1"></i>Buka Kamera';
+        btnToggleScanner.innerHTML = '<i class="bi bi-camera-video me-1"></i>Kamera';
     }
 
     btnToggleScanner.addEventListener('click', async () => {
@@ -969,7 +992,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         qrReaderWrapper.classList.remove('d-none');
-        btnToggleScanner.innerHTML = '<i class="bi bi-stop-circle me-1"></i>Tutup Kamera';
+        btnToggleScanner.innerHTML = '<i class="bi bi-stop-circle me-1"></i>Tutup';
 
         html5QrScanner = new Html5Qrcode('qrReader');
         try {
@@ -985,7 +1008,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             scannerRunning = true;
         } catch (err) {
             qrReaderWrapper.classList.add('d-none');
-            btnToggleScanner.innerHTML = '<i class="bi bi-camera-video me-1"></i>Buka Kamera';
+            btnToggleScanner.innerHTML = '<i class="bi bi-camera-video me-1"></i>Kamera';
             window.CampusApi.showToast('Kamera tidak tersedia atau izin ditolak. Gunakan input manual.', 'warning');
         }
     });

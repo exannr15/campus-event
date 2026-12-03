@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Enums\EventOrganizerRole;
+use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\User;
 
@@ -30,6 +31,18 @@ class TicketPolicy
     public function cancel(User $user, Ticket $ticket): bool
     {
         return $user->isMahasiswa() && (int) $ticket->user_id === (int) $user->id;
+    }
+
+    public function delete(User $user, Ticket $ticket): bool
+    {
+        if (! $user->isMahasiswa() || (int) $ticket->user_id !== (int) $user->id) {
+            return false;
+        }
+
+        return in_array($ticket->status, [
+            TicketStatus::REJECTED,
+            TicketStatus::CANCELLED,
+        ], true);
     }
 
     public function checkIn(User $user, Ticket $ticket): bool

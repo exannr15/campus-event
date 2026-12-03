@@ -35,11 +35,59 @@
             display: flex;
             flex-direction: column;
             -webkit-font-smoothing: antialiased;
+            caret-color: var(--brand-blue);
+        }
+
+        ::selection {
+            background-color: rgba(37, 99, 235, 0.18);
+            color: var(--text-primary);
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--brand-blue);
+            outline-offset: 2px;
         }
 
         h1, h2, h3, h4, h5, h6, .font-display {
             font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
             letter-spacing: -0.02em;
+            text-wrap: balance;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .btn-icon-action {
+            min-width: 36px;
+            min-height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .event-card,
+            .kpi-card,
+            .boarding-pass,
+            .btn-brand,
+            .btn-lift {
+                transition: box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.15s ease !important;
+            }
+            .event-card:hover,
+            .kpi-card:hover,
+            .boarding-pass:hover,
+            .btn-brand:hover:not(:disabled),
+            .btn-lift:hover:not(:disabled) {
+                transform: none !important;
+            }
         }
 
         code, .font-monospace, .ticket-code-mono {
@@ -177,13 +225,32 @@
         }
 
         .event-card-banner {
-            height: 112px;
+            aspect-ratio: 16 / 9;
+            width: 100%;
             position: relative;
-            padding: 0.85rem 1rem;
+            padding: 0.9rem 1rem;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             overflow: hidden;
+        }
+
+        .hero-search-dock {
+            margin-top: -2.25rem;
+            position: relative;
+            z-index: 10;
+            background: #ffffff;
+            border: 1px solid var(--border-subtle);
+            border-radius: 18px;
+            padding: 1rem 1.15rem;
+            box-shadow: 0 18px 38px -12px rgba(15, 23, 42, 0.14), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+        }
+
+        .ticket-tab-pill {
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.84rem;
+            padding: 0.45rem 0.95rem;
         }
 
         .event-card-banner::after {
@@ -506,15 +573,9 @@
     </main>
 
     <footer class="bg-white border-top py-4 mt-5">
-        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
-            <div class="d-flex align-items-center gap-2">
-                <span class="fw-bold text-dark font-display">CampusEvent</span>
-                <span>&copy; {{ date('Y') }} Sistem Event &amp; E-Ticket Kampus</span>
-            </div>
-            <div class="d-flex align-items-center gap-3">
-                <span><i class="bi bi-shield-check text-success me-1"></i>Anti-Overselling</span>
-                <span><i class="bi bi-qr-code-scan text-primary me-1"></i>QR Single-Use</span>
-            </div>
+        <div class="container text-center small text-muted">
+            <span class="fw-bold text-dark font-display">CampusEvent</span>
+            <span class="ms-1">&copy; {{ date('Y') }} Sistem Event &amp; E-Ticket Kampus</span>
         </div>
     </footer>
 

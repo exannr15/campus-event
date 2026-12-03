@@ -84,6 +84,19 @@ class TicketController extends Controller
         );
     }
 
+    public function destroy(Request $request, int $ticket): JsonResponse
+    {
+        $this->ticketService->deleteTicketHistory(
+            user: $request->user(),
+            ticketId: $ticket,
+        );
+
+        return $this->successResponse(
+            data: null,
+            message: 'Riwayat tiket berhasil dihapus.',
+        );
+    }
+
     public function show(Request $request, int $ticket): JsonResponse
     {
         $ticketModel = $this->ticketService->getTicketForUser(
