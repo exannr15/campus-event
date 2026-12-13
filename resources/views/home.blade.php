@@ -3,112 +3,66 @@
 @section('title', 'Katalog Event — Sistem Event Kampus')
 
 @section('content')
-<section class="hero-mesh text-white pt-5 pb-5">
-    <div class="container pt-2 pb-4">
-        <div class="row align-items-center g-4">
-            <div class="col-lg-8">
-                <h1 class="display-5 mb-3" style="font-weight: 800; line-height: 1.14;">
-                    Temukan &amp; Klaim Tiket Event Kampus Favoritmu
+<!-- Editorial Light Hero -->
+<section class="hero-editorial py-5">
+    <div class="container py-2 py-lg-3">
+        <div class="row">
+            <div class="col-lg-9">
+                <h1 class="display-5 mb-2" style="font-weight: 800; line-height: 1.1; letter-spacing: -0.035em;">
+                    Bikin Acara, Pesan Tiket, Semua di <span class="text-accent">Sini.</span>
                 </h1>
-                <p class="lead mb-4" style="max-width: 58ch; font-size: 1.04rem; color: rgba(241, 245, 249, 0.9);">
-                    Jelajahi seminar, konser, dan workshop BEM/Fakultas. Dapatkan e-ticket instan ber-QR Code dengan kuota real-time.
+                <p class="mb-0" style="color: var(--text-secondary); font-size: 1.02rem; max-width: 64ch;">
+                    Dari publikasi agenda organisasi kampus hingga reservasi kursi mahasiswa lebih praktis
                 </p>
-                <div class="d-flex flex-wrap align-items-center gap-3 mb-4" id="heroCta">
-                    <a href="{{ route('login') }}" class="btn btn-light btn-lg fw-bold text-primary px-4 rounded-3 btn-lift shadow">
-                        <i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>Masuk Sekarang
-                    </a>
-                    <a href="{{ route('register') }}" class="btn btn-outline-light btn-lg px-4 rounded-3 fw-semibold btn-lift">
-                        Daftar Mahasiswa
-                    </a>
-                </div>
-            </div>
-            <div class="col-lg-4">
-                <div class="row g-2">
-                    <div class="col-6">
-                        <div class="hero-stat-card h-100">
-                            <div class="small fw-semibold mb-1" style="color: rgba(224, 242, 254, 0.92);">
-                                <i class="bi bi-calendar-check me-1 text-info" aria-hidden="true"></i>Event Aktif
-                            </div>
-                            <div class="h2 fw-bold mb-0 font-display tabular-nums" id="heroStatEvents">-</div>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div class="hero-stat-card h-100">
-                            <div class="small fw-semibold mb-1" style="color: rgba(254, 243, 199, 0.92);">
-                                <i class="bi bi-ticket-perforated me-1 text-warning" aria-hidden="true"></i>Kuota Sisa
-                            </div>
-                            <div class="h2 fw-bold mb-0 font-display tabular-nums" id="heroStatAvailable">-</div>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <div class="hero-stat-card d-flex align-items-center justify-content-between py-2 px-3">
-                            <span class="small fw-semibold" style="color: rgba(226, 232, 240, 0.9);">Total Tiket Terklaim</span>
-                            <span class="h4 fw-bold mb-0 font-display tabular-nums text-white" id="heroStatClaimed">-</span>
-                        </div>
-                    </div>
-                </div>
             </div>
         </div>
     </div>
 </section>
 
-<!-- Unified Search & Filter Dock menyatu dengan Hero -->
-<section class="container pb-5">
-    <div class="hero-search-dock mb-5">
-        <div class="row g-2 align-items-center mb-3">
-            <div class="col-lg-5">
-                <div class="input-group">
-                    <span class="input-group-text bg-light border-end-0 text-muted rounded-start-3"><i class="bi bi-search" aria-hidden="true"></i></span>
-                    <input type="search" id="searchInput" class="form-control bg-light border-start-0 ps-0 rounded-end-3" placeholder="Cari judul atau lokasi event..." aria-label="Cari judul atau lokasi event">
+<!-- Katalog Event & Unified Search/Filter Bar -->
+<section class="container py-4 py-lg-5">
+    <!-- Single Unified Search & Filter Bar -->
+    <div class="unified-filter-bar mb-4">
+        <div class="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2">
+            <div class="d-flex align-items-center flex-grow-1 px-2">
+                <i class="bi bi-search text-muted me-2" aria-hidden="true"></i>
+                <input type="search" id="searchInput" class="form-control unified-search-input py-2 px-0" placeholder="Cari judul atau lokasi event..." aria-label="Cari judul atau lokasi event">
+            </div>
+            <div class="d-none d-lg-block" style="width: 1px; height: 24px; background-color: var(--border-subtle);"></div>
+            <div class="d-flex flex-wrap align-items-center justify-content-between justify-content-lg-end gap-1 px-1 pb-1 pb-lg-0">
+                <div class="d-flex flex-wrap align-items-center gap-1" id="homeQuickFilterPills" role="group" aria-label="Filter cepat event">
+                    <button type="button" class="filter-pill-btn is-active home-filter-pill" data-pill="all" aria-pressed="true">
+                        Semua
+                    </button>
+                    <button type="button" class="filter-pill-btn home-filter-pill" data-pill="free" aria-pressed="false">
+                        Gratis
+                    </button>
+                    <button type="button" class="filter-pill-btn home-filter-pill" data-pill="paid" aria-pressed="false">
+                        Berbayar
+                    </button>
+                    <button type="button" class="filter-pill-btn home-filter-pill" data-pill="available" aria-pressed="false">
+                        Tersedia
+                    </button>
                 </div>
-            </div>
-            <div class="col-sm-5 col-lg-3">
-                <select id="ticketTypeFilter" class="form-select rounded-3" aria-label="Filter jenis tiket">
-                    <option value="">Semua Jenis Tiket</option>
-                    <option value="free">Gratis</option>
-                    <option value="paid">Berbayar (HTM)</option>
-                </select>
-            </div>
-            <div class="col-sm-5 col-lg-3">
-                <select id="quotaStatusFilter" class="form-select rounded-3" aria-label="Filter status kuota">
-                    <option value="">Semua Status Kuota</option>
-                    <option value="available">Kuota Tersedia</option>
-                </select>
-            </div>
-            <div class="col-sm-2 col-lg-1 d-grid">
-                <button type="button" class="btn btn-outline-primary rounded-3 btn-icon-action" id="btnRefreshEvents" title="Muat ulang daftar event" aria-label="Muat ulang daftar event">
+                <button type="button" class="btn btn-editorial-outline btn-sm btn-icon-action ms-1" id="btnRefreshEvents" title="Muat ulang daftar event" aria-label="Muat ulang daftar event">
                     <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-2" id="homeQuickFilterPills" role="group" aria-label="Filter cepat event">
-            <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold btn-brand home-filter-pill" data-pill="all">
-                <i class="bi bi-grid-fill me-1" aria-hidden="true"></i>Semua Event
-            </button>
-            <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold btn-outline-secondary home-filter-pill" data-pill="free">
-                <i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i>Gratis
-            </button>
-            <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold btn-outline-secondary home-filter-pill" data-pill="paid">
-                <i class="bi bi-cash-coin me-1" aria-hidden="true"></i>Berbayar (HTM)
-            </button>
-            <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold btn-outline-secondary home-filter-pill" data-pill="available">
-                <i class="bi bi-check-circle me-1" aria-hidden="true"></i>Kuota Tersedia
-            </button>
-        </div>
     </div>
 
-    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-4">
         <div>
-            <h2 class="h3 fw-bold mb-1">Event Kampus Tersedia</h2>
-            <p class="text-muted small mb-0">Pilih acara kampus yang ingin Anda ikuti dan amankan kursi Anda.</p>
+            <h2 class="h4 fw-bold mb-1">Event Kampus Tersedia</h2>
+            <p class="small mb-0" style="color: var(--text-secondary);">Pilih acara kampus dan amankan kursi Anda sebelum kuota habis.</p>
         </div>
-        <span class="badge bg-light text-secondary border rounded-pill px-3 py-2 small fw-semibold tabular-nums" id="catalogResultCount">Memuat...</span>
+        <span class="mono-meta small fw-semibold tabular-nums px-2 py-1 rounded-2" style="background-color: var(--surface); border: 1px solid var(--border-subtle); color: var(--text-secondary);" id="catalogResultCount">Memuat...</span>
     </div>
 
     <div id="eventsContainer" class="row g-4">
         <div class="col-12 text-center py-5 text-muted">
-            <div class="spinner-border text-primary mb-2" role="status"></div>
-            <div>Memuat daftar event...</div>
+            <div class="spinner-border spinner-border-sm text-dark mb-2" role="status"></div>
+            <div class="small">Memuat daftar event...</div>
         </div>
     </div>
 </section>
@@ -116,24 +70,33 @@
 <!-- Modal Detail Event -->
 <div class="modal fade" id="eventDetailModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+        <div class="modal-content overflow-hidden">
             <div id="detailBanner" class="event-card-banner"></div>
             <div class="modal-body p-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
                     <div>
-                        <div class="small fw-semibold text-primary mb-1"><i class="bi bi-building me-1" aria-hidden="true"></i><span id="detailOrganizer">-</span></div>
-                        <h3 class="h4 fw-bold mb-0 text-dark" id="detailTitle">-</h3>
+                        <div class="small fw-semibold text-accent mb-1" id="detailOrganizer">-</div>
+                        <h3 class="h4 fw-bold mb-0" id="detailTitle">-</h3>
                     </div>
                     <div id="detailPriceBadge"></div>
                 </div>
-                <p class="text-muted small my-3" id="detailDescription">-</p>
-                <div class="row g-2 small text-secondary bg-light rounded-3 p-3 mb-3">
-                    <div class="col-sm-6"><i class="bi bi-calendar-event text-primary me-2" aria-hidden="true"></i><span id="detailDate">-</span></div>
-                    <div class="col-sm-6"><i class="bi bi-geo-alt-fill text-danger me-2" aria-hidden="true"></i><span id="detailLocation">-</span></div>
-                    <div class="col-12"><i class="bi bi-people-fill text-success me-2" aria-hidden="true"></i><span id="detailQuota">-</span></div>
+                <p class="small my-3" style="color: var(--text-secondary); line-height: 1.65;" id="detailDescription">-</p>
+                <div class="row g-2 small rounded-3 p-3 mb-4" style="background-color: var(--bg-page); border: 1px solid var(--border-subtle); color: var(--text-secondary);">
+                    <div class="col-sm-6 d-flex align-items-center gap-2">
+                        <i class="bi bi-calendar3 text-accent" aria-hidden="true"></i>
+                        <span class="mono-meta tabular-nums" style="font-size: 0.8rem;" id="detailDate">-</span>
+                    </div>
+                    <div class="col-sm-6 d-flex align-items-center gap-2">
+                        <i class="bi bi-geo-alt text-dark" aria-hidden="true"></i>
+                        <span id="detailLocation">-</span>
+                    </div>
+                    <div class="col-12 d-flex align-items-center gap-2">
+                        <i class="bi bi-people text-dark" aria-hidden="true"></i>
+                        <span class="mono-meta tabular-nums" style="font-size: 0.8rem;" id="detailQuota">-</span>
+                    </div>
                 </div>
                 <div class="d-flex justify-content-end gap-2">
-                    <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Tutup</button>
+                    <button type="button" class="btn btn-editorial-outline px-3" data-bs-dismiss="modal">Tutup</button>
                     <a href="{{ route('login') }}" id="detailCtaBtn" class="btn btn-brand px-4">Klaim Tiket</a>
                 </div>
             </div>
@@ -148,49 +111,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const user = window.CampusApi.getUser();
     const token = window.CampusApi.getToken();
 
-    if (token && user) {
-        const dashUrl = user.role === 'panitia' ? '/panitia/dashboard' : '/mahasiswa/dashboard';
-        document.getElementById('heroCta').innerHTML = `
-            <a href="${dashUrl}" class="btn btn-light btn-lg fw-bold text-primary px-4 rounded-3 btn-lift shadow">
-                <i class="bi bi-speedometer2 me-2" aria-hidden="true"></i>Buka Dashboard ${user.role === 'panitia' ? 'Panitia' : 'Mahasiswa'}
-            </a>
-        `;
-    }
-
-    async function loadHeroStats() {
-        const { ok, payload } = await window.CampusApi.request('/api/events?per_page=100');
-        if (!ok) return;
-        const allItems = payload?.data?.items || [];
-        const activeEvents = allItems.filter(e => e.status === 'PUBLISHED').length;
-        const availableSeats = allItems.reduce((sum, e) => sum + (Number(e.available_quota) || 0), 0);
-        const claimedSeats = allItems.reduce((sum, e) => sum + (Number(e.claimed_count) || 0), 0);
-
-        document.getElementById('heroStatEvents').textContent = activeEvents;
-        document.getElementById('heroStatAvailable').textContent = availableSeats;
-        document.getElementById('heroStatClaimed').textContent = claimedSeats;
-    }
-
     const detailModal = new bootstrap.Modal(document.getElementById('eventDetailModal'));
     let loadedEventsMap = new Map();
 
     // Sinkronisasi awal dari query string URL
     const initialParams = new URLSearchParams(window.location.search);
     if (initialParams.get('search')) document.getElementById('searchInput').value = initialParams.get('search');
-    if (initialParams.get('ticket_type')) document.getElementById('ticketTypeFilter').value = initialParams.get('ticket_type');
-    if (initialParams.get('quota_status')) document.getElementById('quotaStatusFilter').value = initialParams.get('quota_status');
+    let activeTicketType = initialParams.get('ticket_type') || '';
+    let activeQuotaStatus = initialParams.get('quota_status') || '';
 
     function syncQuickPills() {
-        const ticketType = document.getElementById('ticketTypeFilter').value;
-        const quotaStatus = document.getElementById('quotaStatusFilter').value;
         let activePill = 'all';
-        if (quotaStatus === 'available' && !ticketType) activePill = 'available';
-        else if (ticketType === 'free') activePill = 'free';
-        else if (ticketType === 'paid') activePill = 'paid';
+        if (activeQuotaStatus === 'available' && !activeTicketType) activePill = 'available';
+        else if (activeTicketType === 'free') activePill = 'free';
+        else if (activeTicketType === 'paid') activePill = 'paid';
 
         document.querySelectorAll('.home-filter-pill').forEach(btn => {
             const isActive = btn.dataset.pill === activePill;
-            btn.classList.toggle('btn-brand', isActive);
-            btn.classList.toggle('btn-outline-secondary', !isActive);
+            btn.classList.toggle('is-active', isActive);
             btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
         });
     }
@@ -198,20 +136,18 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.home-filter-pill').forEach(btn => {
         btn.addEventListener('click', () => {
             const pill = btn.dataset.pill;
-            const tt = document.getElementById('ticketTypeFilter');
-            const qs = document.getElementById('quotaStatusFilter');
             if (pill === 'all') {
-                tt.value = '';
-                qs.value = '';
+                activeTicketType = '';
+                activeQuotaStatus = '';
             } else if (pill === 'free') {
-                tt.value = 'free';
-                qs.value = '';
+                activeTicketType = 'free';
+                activeQuotaStatus = '';
             } else if (pill === 'paid') {
-                tt.value = 'paid';
-                qs.value = '';
+                activeTicketType = 'paid';
+                activeQuotaStatus = '';
             } else if (pill === 'available') {
-                tt.value = '';
-                qs.value = 'available';
+                activeTicketType = '';
+                activeQuotaStatus = 'available';
             }
             syncQuickPills();
             loadEvents();
@@ -221,12 +157,10 @@ document.addEventListener('DOMContentLoaded', () => {
     function buildEventQuery() {
         const params = new URLSearchParams();
         const search = document.getElementById('searchInput').value.trim();
-        const ticketType = document.getElementById('ticketTypeFilter').value;
-        const quotaStatus = document.getElementById('quotaStatusFilter').value;
 
         if (search) params.set('search', search);
-        if (ticketType) params.set('ticket_type', ticketType);
-        if (quotaStatus) params.set('quota_status', quotaStatus);
+        if (activeTicketType) params.set('ticket_type', activeTicketType);
+        if (activeQuotaStatus) params.set('quota_status', activeQuotaStatus);
 
         const query = params.toString();
         const targetUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname;
@@ -237,13 +171,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function getAvailabilityBadge(ev) {
         if (ev.available_quota <= 0) {
-            return '<span class="badge badge-rose rounded-pill px-2 py-1"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>Kuota Habis / Waiting List</span>';
+            return '<span class="badge badge-editorial badge-rose">Waiting List</span>';
         }
         const ratio = ev.total_quota > 0 ? ev.available_quota / ev.total_quota : 0;
         if (ratio <= 0.3 || ev.available_quota <= 3) {
-            return '<span class="badge badge-amber rounded-pill px-2 py-1"><i class="bi bi-fire me-1" aria-hidden="true"></i>Hampir Habis</span>';
+            return '<span class="badge badge-editorial badge-accent">Hampir Habis</span>';
         }
-        return '<span class="badge badge-emerald rounded-pill px-2 py-1"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>Tersedia</span>';
+        return '<span class="badge badge-editorial" style="background-color: #FFFFFF; color: #09090B; border: 1px solid #E4E4E7;">Tersedia</span>';
     }
 
     async function loadEvents() {
@@ -254,7 +188,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!ok) {
             countEl.textContent = 'Gagal memuat';
-            container.innerHTML = `<div class="col-12"><div class="alert alert-danger rounded-4">${window.CampusApi.escapeHtml(payload?.message || 'Gagal memuat event.')}</div></div>`;
+            container.innerHTML = `<div class="col-12"><div class="alert alert-danger rounded-3">${window.CampusApi.escapeHtml(payload?.message || 'Gagal memuat event.')}</div></div>`;
             return;
         }
 
@@ -266,9 +200,9 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `
                 <div class="col-12">
                     <div class="card-elevated text-center py-5 px-3 text-muted">
-                        <i class="bi bi-calendar-x display-5 text-secondary opacity-50 mb-3 d-block" aria-hidden="true"></i>
+                        <i class="bi bi-calendar-x fs-2 text-secondary opacity-50 mb-2 d-block" aria-hidden="true"></i>
                         <div class="fw-semibold text-dark mb-1">Tidak ada event ditemukan</div>
-                        <div class="small">Coba ubah kata kunci pencarian atau filter kuota/jenis tiket Anda.</div>
+                        <div class="small">Coba ubah kata kunci pencarian atau pilih filter lainnya.</div>
                     </div>
                 </div>
             `;
@@ -281,7 +215,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const barClass = window.CampusApi.quotaBarClass(ev.available_quota, ev.total_quota);
             const bannerClass = window.CampusApi.eventBannerClass(ev.id);
             const bannerStyle = ev.banner_image_url
-                ? `style="background-image: linear-gradient(180deg, rgba(15,23,42,0.18) 0%, rgba(15,23,42,0.72) 100%), url('${window.CampusApi.escapeHtml(ev.banner_image_url)}'); background-size: cover; background-position: center;"`
+                ? `style="background-image: linear-gradient(180deg, rgba(9,9,11,0.12) 0%, rgba(9,9,11,0.58) 100%), url('${window.CampusApi.escapeHtml(ev.banner_image_url)}'); background-size: cover; background-position: center;"`
                 : '';
 
             const isPanitiaViewer = Boolean(token && user && user.role === 'panitia');
@@ -291,24 +225,24 @@ document.addEventListener('DOMContentLoaded', () => {
             let ctaHtml = '';
             if (isPanitiaViewer && !canManageThisEvent) {
                 ctaHtml = `
-                    <button type="button" class="btn btn-outline-primary rounded-3 flex-grow-1 py-2 fw-semibold btn-open-detail" data-event-id="${ev.id}">
-                        <i class="bi bi-eye me-1" aria-hidden="true"></i>Lihat Detail Event
+                    <button type="button" class="btn btn-editorial-outline flex-grow-1 py-2 btn-open-detail" data-event-id="${ev.id}">
+                        Lihat Detail
                     </button>
                 `;
             } else if (canManageThisEvent) {
                 ctaHtml = `
-                    <button type="button" class="btn btn-outline-secondary rounded-3 btn-icon-action btn-open-detail" data-event-id="${ev.id}" title="Lihat Detail Event" aria-label="Lihat Detail Event">
+                    <button type="button" class="btn btn-editorial-outline btn-icon-action btn-open-detail" data-event-id="${ev.id}" title="Lihat Detail Event" aria-label="Lihat Detail Event">
                         <i class="bi bi-info-circle" aria-hidden="true"></i>
                     </button>
                     <a href="/panitia/dashboard" class="btn btn-brand flex-grow-1 py-2">
-                        Kelola di Dashboard <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                        Kelola Event <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
                     </a>
                 `;
             } else if (isMahasiswaViewer) {
                 const mhsCtaLabel = isSoldOut ? 'Gabung Waiting List' : 'Klaim Tiket';
-                const mhsBtnClass = isSoldOut ? 'btn-outline-warning text-dark fw-semibold rounded-3' : 'btn-brand';
+                const mhsBtnClass = isSoldOut ? 'btn-editorial-outline fw-semibold' : 'btn-brand';
                 ctaHtml = `
-                    <button type="button" class="btn btn-outline-secondary rounded-3 btn-icon-action btn-open-detail" data-event-id="${ev.id}" title="Lihat Detail Event" aria-label="Lihat Detail Event">
+                    <button type="button" class="btn btn-editorial-outline btn-icon-action btn-open-detail" data-event-id="${ev.id}" title="Lihat Detail Event" aria-label="Lihat Detail Event">
                         <i class="bi bi-info-circle" aria-hidden="true"></i>
                     </button>
                     <a href="/mahasiswa/dashboard" class="btn ${mhsBtnClass} flex-grow-1 py-2">
@@ -318,10 +252,10 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 const guestLabel = isSoldOut ? 'Gabung Waiting List' : 'Klaim Tiket';
                 ctaHtml = `
-                    <button type="button" class="btn btn-outline-secondary rounded-3 btn-icon-action btn-open-detail" data-event-id="${ev.id}" title="Lihat Detail Event" aria-label="Lihat Detail Event">
+                    <button type="button" class="btn btn-editorial-outline btn-icon-action btn-open-detail" data-event-id="${ev.id}" title="Lihat Detail Event" aria-label="Lihat Detail Event">
                         <i class="bi bi-info-circle" aria-hidden="true"></i>
                     </button>
-                    <a href="/login" class="btn ${isSoldOut ? 'btn-outline-warning text-dark fw-semibold rounded-3' : 'btn-brand'} flex-grow-1 py-2">
+                    <a href="/login" class="btn ${isSoldOut ? 'btn-editorial-outline fw-semibold' : 'btn-brand'} flex-grow-1 py-2">
                         ${guestLabel} <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
                     </a>
                 `;
@@ -335,33 +269,27 @@ document.addEventListener('DOMContentLoaded', () => {
                                 ${window.CampusApi.ticketPriceBadge(ev.price)}
                                 ${getAvailabilityBadge(ev)}
                             </div>
-                            <div class="position-relative" style="z-index: 1;">
-                                <span class="badge bg-dark bg-opacity-75 text-white rounded-pill px-2 py-1 small tabular-nums">
-                                    <i class="bi bi-people-fill me-1" aria-hidden="true"></i>${ev.available_quota} / ${ev.total_quota} kursi tersisa
-                                </span>
-                            </div>
                         </div>
                         <div class="p-4 d-flex flex-column flex-grow-1">
-                            <div class="d-flex align-items-center gap-1 small fw-semibold text-primary mb-1">
-                                <i class="bi bi-building" aria-hidden="true"></i>
-                                <span>${window.CampusApi.escapeHtml(ev.organizer_name || ev.user?.name || ev.creator?.name || 'Panitia Kampus')}</span>
+                            <div class="small fw-semibold text-accent mb-1 text-truncate">
+                                ${window.CampusApi.escapeHtml(ev.organizer_name || ev.user?.name || ev.creator?.name || 'Panitia Kampus')}
                             </div>
-                            <h3 class="h5 fw-bold mb-2 text-dark btn-open-detail" role="button" tabindex="0" data-event-id="${ev.id}">${window.CampusApi.escapeHtml(ev.title)}</h3>
-                            <p class="text-muted small line-clamp-2 flex-grow-1 mb-3">${window.CampusApi.escapeHtml(ev.description || 'Tidak ada deskripsi acara.')}</p>
-                            <div class="d-flex flex-column gap-2 small text-secondary mb-3">
+                            <h3 class="h5 fw-bold mb-2 btn-open-detail" style="cursor: pointer;" role="button" tabindex="0" data-event-id="${ev.id}">${window.CampusApi.escapeHtml(ev.title)}</h3>
+                            <p class="small line-clamp-2 flex-grow-1 mb-3" style="color: var(--text-secondary);">${window.CampusApi.escapeHtml(ev.description || 'Tidak ada deskripsi acara.')}</p>
+                            <div class="d-flex flex-column gap-1 mb-3 pt-2 border-top" style="border-color: var(--surface-subtle) !important; font-size: 0.8rem; color: var(--text-secondary);">
                                 <div class="d-flex align-items-center gap-2">
-                                    <i class="bi bi-calendar-event text-primary" aria-hidden="true"></i>
-                                    <span>${window.CampusApi.formatDate(ev.event_date)}</span>
+                                    <i class="bi bi-calendar3 text-muted" aria-hidden="true"></i>
+                                    <span class="mono-meta tabular-nums">${window.CampusApi.formatDate(ev.event_date)}</span>
                                 </div>
                                 <div class="d-flex align-items-center gap-2">
-                                    <i class="bi bi-geo-alt-fill text-danger" aria-hidden="true"></i>
-                                    <span>${window.CampusApi.escapeHtml(ev.location)}</span>
+                                    <i class="bi bi-geo-alt text-muted" aria-hidden="true"></i>
+                                    <span class="text-truncate">${window.CampusApi.escapeHtml(ev.location)}</span>
                                 </div>
                             </div>
                             <div class="mb-3">
-                                <div class="d-flex justify-content-between small mb-1">
-                                    <span class="text-muted">Ketersediaan Kuota</span>
-                                    <span class="fw-semibold tabular-nums ${isSoldOut ? 'text-danger' : 'text-dark'}">${pct}%</span>
+                                <div class="d-flex justify-content-between align-items-baseline mb-1" style="font-size: 0.76rem;">
+                                    <span class="text-muted">Kuota tersisa</span>
+                                    <span class="mono-meta fw-semibold tabular-nums ${isSoldOut ? 'text-danger' : 'text-dark'}">${ev.available_quota}/${ev.total_quota} (${pct}%)</span>
                                 </div>
                                 <div class="quota-progress">
                                     <div class="progress-bar ${barClass}" style="width: ${pct}%; height: 100%;"></div>
@@ -384,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const bannerEl = document.getElementById('detailBanner');
                 bannerEl.className = `event-card-banner ${ev.banner_image_url ? '' : window.CampusApi.eventBannerClass(ev.id)}`;
                 if (ev.banner_image_url) {
-                    bannerEl.style.backgroundImage = `linear-gradient(180deg, rgba(15,23,42,0.18) 0%, rgba(15,23,42,0.65) 100%), url('${ev.banner_image_url}')`;
+                    bannerEl.style.backgroundImage = `linear-gradient(180deg, rgba(9,9,11,0.12) 0%, rgba(9,9,11,0.58) 100%), url('${ev.banner_image_url}')`;
                     bannerEl.style.backgroundSize = 'cover';
                     bannerEl.style.backgroundPosition = 'center';
                 } else {
@@ -397,7 +325,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('detailDescription').textContent = ev.description || 'Tidak ada deskripsi acara.';
                 document.getElementById('detailDate').textContent = window.CampusApi.formatDate(ev.event_date);
                 document.getElementById('detailLocation').textContent = ev.location;
-                document.getElementById('detailQuota').textContent = `Sisa ${ev.available_quota} dari ${ev.total_quota} kursi`;
+                document.getElementById('detailQuota').textContent = `Sisa ${ev.available_quota} / ${ev.total_quota} kursi`;
 
                 const detailCtaBtn = document.getElementById('detailCtaBtn');
                 const isPanitiaViewer = Boolean(token && user && user.role === 'panitia');
@@ -427,15 +355,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     document.getElementById('btnRefreshEvents').addEventListener('click', () => {
-        loadHeroStats();
-        loadEvents();
-    });
-    document.getElementById('ticketTypeFilter').addEventListener('change', () => {
-        syncQuickPills();
-        loadEvents();
-    });
-    document.getElementById('quotaStatusFilter').addEventListener('change', () => {
-        syncQuickPills();
         loadEvents();
     });
 
@@ -446,7 +365,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     syncQuickPills();
-    loadHeroStats();
     loadEvents();
 });
 </script>
