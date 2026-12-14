@@ -87,7 +87,7 @@ class TicketService
                 if ($isPaidEvent && $paymentProof !== null) {
                     $extension = strtolower($paymentProof->getClientOriginalExtension() ?: 'jpg');
                     $filename = Str::uuid()->toString().'.'.$extension;
-                    $storedProofPath = $paymentProof->storeAs('payment_proofs', $filename, 'public');
+                    $storedProofPath = $paymentProof->storeAs('payment_proofs', $filename, 'local');
                 }
 
                 if ($promotedWaitlist === null) {
@@ -109,13 +109,13 @@ class TicketService
             }, 3);
         } catch (UniqueConstraintViolationException) {
             if ($storedProofPath !== null) {
-                Storage::disk('public')->delete($storedProofPath);
+                Storage::disk('local')->delete($storedProofPath);
             }
 
             throw new DuplicateTicketClaimException;
         } catch (Throwable $e) {
             if ($storedProofPath !== null) {
-                Storage::disk('public')->delete($storedProofPath);
+                Storage::disk('local')->delete($storedProofPath);
             }
 
             throw $e;
@@ -367,6 +367,7 @@ class TicketService
             $promoted = $this->promoteNextWaitlistOrRestoreQuota($event);
 
             if ($proofToDelete !== null) {
+                Storage::disk('local')->delete($proofToDelete);
                 Storage::disk('public')->delete($proofToDelete);
             }
 
@@ -474,6 +475,7 @@ class TicketService
         }, 3);
 
         if ($proofToDelete !== null) {
+            Storage::disk('local')->delete($proofToDelete);
             Storage::disk('public')->delete($proofToDelete);
         }
     }

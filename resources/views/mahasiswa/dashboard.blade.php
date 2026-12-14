@@ -158,8 +158,8 @@
                     </div>
                     <div id="paidClaimAlert" class="alert alert-danger d-none small rounded-3"></div>
                     <div class="mb-2">
-                        <label for="paymentProofInput" class="form-label small fw-semibold" style="color: var(--text-secondary);">Unggah Bukti Transfer (JPG/PNG/WEBP, maks. 2 MB)</label>
-                        <input type="file" id="paymentProofInput" class="form-control form-control-modern" accept="image/jpeg,image/png,image/webp" required>
+                        <label for="paymentProofInput" class="form-label small fw-semibold" style="color: var(--text-secondary);">Unggah Bukti Transfer (JPG/JPEG/PNG, maks. 2 MB)</label>
+                        <input type="file" id="paymentProofInput" class="form-control form-control-modern" accept="image/jpeg,image/png" required>
                     </div>
                     <div class="form-text small">Kuota kursi Anda langsung diamankan saat bukti bayar dikirim. QR Code aktif setelah diverifikasi panitia.</div>
                 </div>
@@ -534,7 +534,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                         </button>
                                     ` : ''}
                                     ${isQrReady ? `
-                                        <a href="/mahasiswa/tickets/${ticket.id}/pdf" class="btn btn-editorial-outline btn-sm px-2 py-1 btn-download-pdf"
+                                        <a href="/mahasiswa/tickets/${encodeURIComponent(ticket.ticket_code)}/pdf" class="btn btn-editorial-outline btn-sm px-2 py-1 btn-download-pdf"
                                             data-id="${ticket.id}"
                                             data-code="${window.CampusApi.escapeHtml(ticket.ticket_code)}">
                                             <i class="bi bi-file-earmark-pdf text-accent me-1" aria-hidden="true"></i>Download PDF

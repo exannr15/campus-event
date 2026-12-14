@@ -19,7 +19,7 @@ $webSessionMiddleware = [
 
 // Public Authentication Routes
 Route::post('/register', [AuthController::class, 'register'])->middleware([...$webSessionMiddleware, 'throttle:auth']);
-Route::post('/login', [AuthController::class, 'login'])->middleware($webSessionMiddleware);
+Route::post('/login', [AuthController::class, 'login'])->middleware([...$webSessionMiddleware, 'throttle:5,1']);
 
 // Public Event Listing & Detail
 Route::get('/events', [EventController::class, 'index']);

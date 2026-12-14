@@ -25,8 +25,8 @@ class ClaimTicketRequest extends FormRequest
 
         return [
             'payment_proof' => $isPaidEvent
-                ? ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']
-                : ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+                ? ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048']
+                : ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ];
     }
 
@@ -38,7 +38,7 @@ class ClaimTicketRequest extends FormRequest
         return [
             'payment_proof.required' => 'Bukti transfer pembayaran wajib diunggah untuk event berbayar.',
             'payment_proof.image' => 'Bukti pembayaran harus berupa file gambar.',
-            'payment_proof.mimes' => 'Format gambar bukti pembayaran harus JPG, JPEG, PNG, atau WEBP.',
+            'payment_proof.mimes' => 'Format gambar bukti pembayaran harus JPG, JPEG, atau PNG.',
             'payment_proof.max' => 'Ukuran file bukti pembayaran maksimal 2 MB.',
         ];
     }

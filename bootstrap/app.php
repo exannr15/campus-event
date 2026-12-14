@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Exceptions\DomainException;
 use App\Http\Middleware\EnsureUserHasRole;
-use App\Http\Middleware\SecurityHeadersMiddleware;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -26,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->append(SecurityHeadersMiddleware::class);
+        $middleware->append(SecurityHeaders::class);
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
         ]);
@@ -89,10 +89,17 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
+            $retryAfter = max(1, (int) ($e->getHeaders()['Retry-After'] ?? 60));
+
             return response()->json([
                 'status' => 'error',
-                'message' => 'Terlalu banyak percobaan. Silakan coba lagi beberapa saat lagi.',
-                'errors' => ['code' => ['TOO_MANY_REQUESTS']],
+                'message' => "Terlalu banyak percobaan. Silakan coba lagi dalam {$retryAfter} detik.",
+                'retry_after' => $retryAfter,
+                'remaining_attempts' => 0,
+                'errors' => [
+                    'code' => ['TOO_MANY_REQUESTS'],
+                    'retry_after' => [$retryAfter],
+                ],
             ], Response::HTTP_TOO_MANY_REQUESTS);
         });
 

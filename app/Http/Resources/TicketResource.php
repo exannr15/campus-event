@@ -28,7 +28,9 @@ class TicketResource extends JsonResource
             'event_id' => $this->event_id,
             'status' => $this->status instanceof TicketStatus ? $this->status->value : $this->status,
             'payment_proof' => $this->payment_proof,
-            'payment_proof_url' => $this->payment_proof ? asset('storage/'.$this->payment_proof) : null,
+            'payment_proof_url' => $this->payment_proof
+                ? route('tickets.payment-proof', ['ticket' => $this->ticket_code])
+                : null,
             'rejection_reason' => $this->rejection_reason,
             'event_rejected_attempts' => (int) ($this->getAttribute('event_rejected_attempts') ?? 0),
             'claimed_at' => $this->created_at?->toIso8601String(),

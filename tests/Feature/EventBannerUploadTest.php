@@ -73,6 +73,7 @@ class EventBannerUploadTest extends TestCase
 
     public function test_deleting_paid_event_removes_related_tickets_banner_image_and_payment_proof_files(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
 
         $panitia = User::factory()->create([
@@ -104,7 +105,8 @@ class EventBannerUploadTest extends TestCase
         $proofPath = $claim->json('data.payment_proof');
 
         Storage::disk('public')->assertExists($bannerPath);
-        Storage::disk('public')->assertExists($proofPath);
+        Storage::disk('local')->assertExists($proofPath);
+        Storage::disk('public')->assertMissing($proofPath);
 
         // Owner menghapus event -> event, tiket terkait, banner_image, dan payment_proof terhapus bersih
         Sanctum::actingAs($panitia);
@@ -113,7 +115,7 @@ class EventBannerUploadTest extends TestCase
         $this->assertDatabaseMissing('events', ['id' => $eventId]);
         $this->assertDatabaseMissing('tickets', ['event_id' => $eventId]);
         Storage::disk('public')->assertMissing($bannerPath);
-        Storage::disk('public')->assertMissing($proofPath);
+        Storage::disk('local')->assertMissing($proofPath);
     }
 
     public function test_uploading_non_image_as_event_banner_is_rejected_with_422(): void

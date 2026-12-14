@@ -203,9 +203,10 @@ class EventService
 
     public function deleteEvent(int $eventId, int $panitiaId): void
     {
-        $filesToDelete = [];
+        $publicFilesToDelete = [];
+        $privateProofsToDelete = [];
 
-        DB::transaction(function () use ($eventId, $panitiaId, &$filesToDelete): void {
+        DB::transaction(function () use ($eventId, $panitiaId, &$publicFilesToDelete, &$privateProofsToDelete): void {
             $event = Event::query()
                 ->where('id', $eventId)
                 ->lockForUpdate()
@@ -214,7 +215,7 @@ class EventService
             $this->ensureOwner($event, $panitiaId, 'Anda tidak berhak menghapus event milik panitia lain.');
 
             if ($event->banner_image !== null) {
-                $filesToDelete[] = $event->banner_image;
+                $publicFilesToDelete[] = $event->banner_image;
             }
 
             $proofPaths = $event->tickets()
@@ -225,7 +226,7 @@ class EventService
 
             foreach ($proofPaths as $path) {
                 if (is_string($path) && $path !== '') {
-                    $filesToDelete[] = $path;
+                    $privateProofsToDelete[] = $path;
                 }
             }
 
@@ -233,8 +234,13 @@ class EventService
             $event->delete();
         }, 3);
 
-        if ($filesToDelete !== []) {
-            Storage::disk('public')->delete($filesToDelete);
+        if ($publicFilesToDelete !== []) {
+            Storage::disk('public')->delete($publicFilesToDelete);
+        }
+
+        if ($privateProofsToDelete !== []) {
+            Storage::disk('local')->delete($privateProofsToDelete);
+            Storage::disk('public')->delete($privateProofsToDelete);
         }
     }
 

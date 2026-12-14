@@ -23,6 +23,7 @@ class RejectedTicketReattemptAndHistoryTest extends TestCase
 
     public function test_mahasiswa_with_one_rejected_ticket_can_reclaim_or_join_waitlist(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
 
         $panitia = User::factory()->create([
@@ -101,6 +102,7 @@ class RejectedTicketReattemptAndHistoryTest extends TestCase
 
     public function test_mahasiswa_with_two_rejected_tickets_is_blocked_from_reclaim_and_waitlist_even_after_deleting_history(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
 
         $panitia = User::factory()->create([
@@ -179,6 +181,7 @@ class RejectedTicketReattemptAndHistoryTest extends TestCase
 
     public function test_mahasiswa_can_only_delete_own_rejected_or_cancelled_ticket_history(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
 
         $panitia = User::factory()->create([
@@ -201,7 +204,7 @@ class RejectedTicketReattemptAndHistoryTest extends TestCase
         ]);
 
         $proofPath = UploadedFile::fake()->create('rejected_proof.jpg', 100, 'image/jpeg')
-            ->storeAs('payment_proofs', 'rejected_proof.jpg', 'public');
+            ->storeAs('payment_proofs', 'rejected_proof.jpg', 'local');
 
         $rejectedTicket = Ticket::query()->create([
             'ticket_code' => 'EVT-'.Str::uuid()->toString(),
@@ -258,7 +261,7 @@ class RejectedTicketReattemptAndHistoryTest extends TestCase
             ->assertJsonPath('status', 'success');
 
         $this->assertSoftDeleted('tickets', ['id' => $rejectedTicket->id]);
-        Storage::disk('public')->assertMissing($proofPath);
+        Storage::disk('local')->assertMissing($proofPath);
 
         $this->deleteJson("/api/tickets/{$cancelledTicket->id}")
             ->assertOk()

@@ -76,6 +76,7 @@ class TicketIdorProtectionTest extends TestCase
 
     public function test_mahasiswa_cannot_cancel_or_delete_history_of_another_users_ticket(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
 
         $panitia = User::factory()->create([
@@ -220,8 +221,8 @@ class TicketIdorProtectionTest extends TestCase
         $ticketId = (int) $claimed->json('data.id');
         $ticketCode = (string) $claimed->json('data.ticket_code');
 
-        // Pemilik tiket bisa mengunduh PDF asli -> 200 OK & header PDF valid
-        $ownerResponse = $this->get(route('mahasiswa.tickets.pdf', ['ticket' => $ticketId]));
+        // Pemilik tiket bisa mengunduh PDF asli menggunakan ticket_code (anti-enumeration) -> 200 OK & header PDF valid
+        $ownerResponse = $this->get(route('mahasiswa.tickets.pdf', ['ticket' => $ticketCode]));
         $ownerResponse->assertOk();
         $this->assertStringContainsString('application/pdf', (string) $ownerResponse->headers->get('Content-Type'));
         $this->assertStringContainsString("Tiket-{$ticketCode}.pdf", (string) $ownerResponse->headers->get('Content-Disposition'));
@@ -229,7 +230,7 @@ class TicketIdorProtectionTest extends TestCase
 
         // Mahasiswa lain (IDOR) mencoba membuka URL PDF -> wajib 403 Forbidden dengan pesan & halaman 403 khusus
         Sanctum::actingAs($attacker);
-        $this->get(route('mahasiswa.tickets.pdf', ['ticket' => $ticketId]))
+        $this->get(route('mahasiswa.tickets.pdf', ['ticket' => $ticketCode]))
             ->assertForbidden()
             ->assertSee('403')
             ->assertSee('Akses ditolak. Anda tidak memiliki izin mengunduh tiket milik akun lain.')
@@ -269,13 +270,13 @@ class TicketIdorProtectionTest extends TestCase
         ])->assertOk();
 
         $ownerToken = (string) $ownerLogin->json('data.token');
-        $ticketId = (int) $this->withToken($ownerToken)
+        $ticketCode = (string) $this->withToken($ownerToken)
             ->postJson("/api/events/{$event->id}/claim")
             ->assertCreated()
-            ->json('data.id');
+            ->json('data.ticket_code');
 
-        // Akses langsung URL PDF tanpa Authorization header (mengandalkan web session) -> 200 OK
-        $this->get(route('mahasiswa.tickets.pdf', ['ticket' => $ticketId]))
+        // Akses langsung URL PDF (ticket_code) tanpa Authorization header (mengandalkan web session) -> 200 OK
+        $this->get(route('mahasiswa.tickets.pdf', ['ticket' => $ticketCode]))
             ->assertOk();
 
         // Logout membersihkan token & web session
@@ -292,9 +293,68 @@ class TicketIdorProtectionTest extends TestCase
             'password' => 'password123',
         ])->assertOk();
 
-        $this->get(route('mahasiswa.tickets.pdf', ['ticket' => $ticketId]))
+        $this->get(route('mahasiswa.tickets.pdf', ['ticket' => $ticketCode]))
             ->assertForbidden()
             ->assertSee('403')
             ->assertSee('Akses ditolak. Anda tidak memiliki izin mengunduh tiket milik akun lain.');
+    }
+
+    public function test_private_payment_proof_endpoint_allows_owner_and_event_panitia_but_blocks_others_with_403(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $panitiaOwner = User::factory()->create([
+            'role' => UserRole::PANITIA,
+            'organization_name' => 'BEM Penyelenggara',
+            'nim' => null,
+        ]);
+        $panitiaOutsider = User::factory()->create([
+            'role' => UserRole::PANITIA,
+            'organization_name' => 'BEM Lain',
+            'nim' => null,
+        ]);
+        $mahasiswaOwner = User::factory()->create(['role' => UserRole::MAHASISWA]);
+        $mahasiswaAttacker = User::factory()->create(['role' => UserRole::MAHASISWA]);
+
+        $paidEvent = Event::factory()->create([
+            'title' => 'Workshop Keamanan Aplikasi',
+            'price' => 35000,
+            'payment_info' => 'BCA 1234567890 a.n. BEM',
+            'total_quota' => 10,
+            'available_quota' => 10,
+            'status' => EventStatus::PUBLISHED,
+            'created_by' => $panitiaOwner->id,
+            'user_id' => $panitiaOwner->id,
+        ]);
+
+        // 1. Mahasiswa klaim tiket berbayar -> bukti disimpan di disk privat ('local'), bukan 'public'
+        Sanctum::actingAs($mahasiswaOwner);
+        $claim = $this->post("/api/events/{$paidEvent->id}/claim", [
+            'payment_proof' => UploadedFile::fake()->create('bukti_private.png', 150, 'image/png'),
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $ticketCode = (string) $claim->json('data.ticket_code');
+        $storedPath = (string) $claim->json('data.payment_proof');
+        $proofUrl = (string) $claim->json('data.payment_proof_url');
+
+        Storage::disk('local')->assertExists($storedPath);
+        Storage::disk('public')->assertMissing($storedPath);
+        $this->assertSame(route('tickets.payment-proof', ['ticket' => $ticketCode]), $proofUrl);
+
+        // 2. Mahasiswa pemilik tiket boleh mengakses bukti pembayaran miliknya -> 200 OK
+        $this->get($proofUrl)->assertOk();
+
+        // 3. Panitia penyelenggara event boleh mengakses bukti pembayaran -> 200 OK
+        Sanctum::actingAs($panitiaOwner);
+        $this->get($proofUrl)->assertOk();
+
+        // 4. Mahasiswa lain (IDOR) ditolak -> 403 Forbidden
+        Sanctum::actingAs($mahasiswaAttacker);
+        $this->get($proofUrl)->assertForbidden();
+
+        // 5. Panitia luar (IDOR) ditolak -> 403 Forbidden
+        Sanctum::actingAs($panitiaOutsider);
+        $this->get($proofUrl)->assertForbidden();
     }
 }

@@ -51,6 +51,7 @@ class PaidEventVerificationTest extends TestCase
 
     public function test_paid_event_claim_creates_pending_ticket_blocks_checkin_and_allows_owner_approval(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
 
         $panitiaOwner = User::factory()->create([
@@ -93,7 +94,8 @@ class PaidEventVerificationTest extends TestCase
         $storedPath = $claim->json('data.payment_proof');
 
         $this->assertNotNull($storedPath);
-        Storage::disk('public')->assertExists($storedPath);
+        Storage::disk('local')->assertExists($storedPath);
+        Storage::disk('public')->assertMissing($storedPath);
         $this->assertSame(4, $event->fresh()->available_quota);
 
         // 2. Check-in sebelum diverifikasi -> ditolak HTTP 409 Conflict
@@ -124,6 +126,7 @@ class PaidEventVerificationTest extends TestCase
 
     public function test_panitia_rejecting_payment_sets_status_rejected_and_restores_quota(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
 
         $panitia = User::factory()->create([
