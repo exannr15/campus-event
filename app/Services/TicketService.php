@@ -531,6 +531,78 @@ class TicketService
     }
 
     /**
+     * Membatalkan secara otomatis tiket berbayar yang masih berstatus PENDING_VERIFICATION
+     * tanpa bukti pembayaran (zombie reservation) yang telah melewati batas waktu ($minutes),
+     * lalu mempromosikan antrean Waiting List FIFO teratas atau mengembalikan available_quota (+1).
+     *
+     * @return array{expired_count: int, promoted_count: int}
+     */
+    public function expireUnpaidTickets(int $minutes = 1440): array
+    {
+        $cutoff = now()->subMinutes(max(1, $minutes));
+
+        $candidateTicketIds = Ticket::query()
+            ->where('status', TicketStatus::PENDING_VERIFICATION)
+            ->where(function ($query): void {
+                $query->whereNull('payment_proof')
+                    ->orWhere('payment_proof', '');
+            })
+            ->where('created_at', '<=', $cutoff)
+            ->whereHas('event', function ($query): void {
+                $query->where('price', '>', 0);
+            })
+            ->orderBy('id')
+            ->pluck('id');
+
+        $expiredCount = 0;
+        $promotedCount = 0;
+
+        foreach ($candidateTicketIds as $ticketId) {
+            DB::transaction(function () use ($ticketId, $cutoff, &$expiredCount, &$promotedCount): void {
+                $ticket = Ticket::query()
+                    ->where('id', $ticketId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($ticket === null
+                    || $ticket->status !== TicketStatus::PENDING_VERIFICATION
+                    || ($ticket->payment_proof !== null && $ticket->payment_proof !== '')
+                    || $ticket->created_at === null
+                    || $ticket->created_at->gt($cutoff)
+                ) {
+                    return;
+                }
+
+                $event = Event::query()
+                    ->where('id', $ticket->event_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($event === null || $event->price <= 0) {
+                    return;
+                }
+
+                $ticket->update([
+                    'status' => TicketStatus::CANCELLED,
+                ]);
+
+                $promoted = $this->promoteNextWaitlistOrRestoreQuota($event);
+
+                $expiredCount++;
+
+                if ($promoted !== null) {
+                    $promotedCount++;
+                }
+            }, 3);
+        }
+
+        return [
+            'expired_count' => $expiredCount,
+            'promoted_count' => $promotedCount,
+        ];
+    }
+
+    /**
      * Pastikan mahasiswa belum mencapai batas maksimal penolakan (MAX_ATTEMPTS = 2) pada event yang sama.
      */
     private function ensureMaxRejectedAttemptsNotReached(int $userId, int $eventId): void
