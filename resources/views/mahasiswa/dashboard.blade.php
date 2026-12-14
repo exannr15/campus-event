@@ -534,15 +534,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                                         </button>
                                     ` : ''}
                                     ${isQrReady ? `
-                                        <button type="button" class="btn btn-editorial-outline btn-sm px-2 py-1 btn-print-ticket"
-                                            data-code="${window.CampusApi.escapeHtml(ticket.ticket_code)}"
-                                            data-title="${window.CampusApi.escapeHtml(ticket.event?.title || 'Event Kampus')}"
-                                            data-organizer="${window.CampusApi.escapeHtml(ticket.event?.organizer_name || 'Panitia Kampus')}"
-                                            data-date="${window.CampusApi.escapeHtml(window.CampusApi.formatDate(ticket.event?.event_date))}"
-                                            data-location="${window.CampusApi.escapeHtml(ticket.event?.location || '-')}"
-                                            data-status="${window.CampusApi.escapeHtml(ticket.status)}">
-                                            <i class="bi bi-printer me-1" aria-hidden="true"></i>Cetak PDF
-                                        </button>
+                                        <a href="/mahasiswa/tickets/${ticket.id}/pdf" class="btn btn-editorial-outline btn-sm px-2 py-1 btn-download-pdf"
+                                            data-id="${ticket.id}"
+                                            data-code="${window.CampusApi.escapeHtml(ticket.ticket_code)}">
+                                            <i class="bi bi-file-earmark-pdf text-accent me-1" aria-hidden="true"></i>Download PDF
+                                        </a>
                                     ` : ''}
                                     ${(isCheckedIn || isRejected || isCancelled) ? '' : `
                                         <button type="button" class="btn btn-outline-danger btn-sm rounded-2 px-2 py-1 btn-cancel-ticket"
@@ -630,69 +626,30 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         });
 
-        container.querySelectorAll('.btn-print-ticket').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const printArea = document.getElementById('ticketPrintArea');
-                if (!printArea) return;
+        container.querySelectorAll('.btn-download-pdf').forEach(link => {
+            link.addEventListener('click', async (e) => {
+                e.preventDefault();
+                const originalHtml = link.innerHTML;
+                link.classList.add('disabled');
+                link.setAttribute('aria-disabled', 'true');
+                link.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Mengunduh...';
 
-                const currentUser = window.CampusApi.getUser();
-                printArea.innerHTML = `
-                    <div style="max-width: 720px; margin: 0 auto; border: 1.5px solid #09090B; border-radius: 14px; overflow: hidden; font-family: 'Inter', sans-serif;">
-                        <div style="background: #09090B; color: #ffffff; padding: 22px 28px; display: flex; justify-content: space-between; align-items: center;">
-                            <div>
-                                <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #EA580C; font-weight: 700;">CampusEvent Boarding Pass</div>
-                                <div style="font-size: 21px; font-weight: 800; margin-top: 4px;">${window.CampusApi.escapeHtml(btn.dataset.title)}</div>
-                                <div style="font-size: 13px; margin-top: 4px; color: #A1A1AA;">Penyelenggara: ${window.CampusApi.escapeHtml(btn.dataset.organizer)}</div>
-                            </div>
-                            <div style="background: #ffffff; color: #09090B; padding: 6px 14px; border-radius: 6px; font-weight: 700; font-size: 11px; letter-spacing: 0.04em;">
-                                ${btn.dataset.status === 'CHECKED_IN' ? 'SUDAH CHECK-IN' : 'TIKET AKTIF'}
-                            </div>
-                        </div>
-                        <div style="display: flex; justify-content: space-between; gap: 24px; padding: 28px; align-items: center;">
-                            <div style="flex: 1;">
-                                <div style="margin-bottom: 14px;">
-                                    <div style="font-size: 10px; color: #71717A; text-transform: uppercase; font-weight: 600; letter-spacing: 0.08em;">Nama Peserta</div>
-                                    <div style="font-size: 16px; font-weight: 700; color: #09090B;">${window.CampusApi.escapeHtml(currentUser?.name || '-')}</div>
-                                    <div style="font-size: 12px; color: #52525B; font-family: 'JetBrains Mono', monospace;">NIM: ${window.CampusApi.escapeHtml(currentUser?.nim || '-')}</div>
-                                </div>
-                                <div style="margin-bottom: 14px;">
-                                    <div style="font-size: 10px; color: #71717A; text-transform: uppercase; font-weight: 600; letter-spacing: 0.08em;">Jadwal Acara</div>
-                                    <div style="font-size: 13px; font-weight: 600; color: #09090B; font-family: 'JetBrains Mono', monospace;">${window.CampusApi.escapeHtml(btn.dataset.date)}</div>
-                                </div>
-                                <div style="margin-bottom: 14px;">
-                                    <div style="font-size: 10px; color: #71717A; text-transform: uppercase; font-weight: 600; letter-spacing: 0.08em;">Lokasi</div>
-                                    <div style="font-size: 14px; font-weight: 600; color: #09090B;">${window.CampusApi.escapeHtml(btn.dataset.location)}</div>
-                                </div>
-                                <div>
-                                    <div style="font-size: 10px; color: #71717A; text-transform: uppercase; font-weight: 600; letter-spacing: 0.08em;">Kode Tiket</div>
-                                    <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: #EA580C; margin-top: 2px;">${window.CampusApi.escapeHtml(btn.dataset.code)}</div>
-                                </div>
-                            </div>
-                            <div style="text-align: center; border-left: 2px dashed #D4D4D8; padding-left: 24px;">
-                                <div id="printQrCanvas" style="display: inline-block; padding: 10px; border: 1px solid #E4E4E7; border-radius: 10px;"></div>
-                                <div style="font-size: 11px; color: #71717A; margin-top: 8px;">Scan QR ini saat registrasi ulang</div>
-                            </div>
-                        </div>
-                    </div>
-                `;
+                const { ok, payload } = await window.CampusApi.download(
+                    link.getAttribute('href'),
+                    `Tiket-${link.dataset.code || link.dataset.id}.pdf`,
+                    'application/pdf',
+                );
 
-                const qrTarget = document.getElementById('printQrCanvas');
-                if (qrTarget) {
-                    new QRCode(qrTarget, {
-                        text: btn.dataset.code,
-                        width: 180,
-                        height: 180,
-                        correctLevel: QRCode.CorrectLevel.H,
-                    });
+                link.classList.remove('disabled');
+                link.removeAttribute('aria-disabled');
+                link.innerHTML = originalHtml;
+
+                if (!ok) {
+                    window.CampusApi.showToast(payload?.message || 'Gagal mengunduh PDF tiket.', 'danger');
+                    return;
                 }
 
-                document.body.classList.add('printing-ticket');
-                const cleanup = () => {
-                    document.body.classList.remove('printing-ticket');
-                    window.removeEventListener('afterprint', cleanup);
-                };
-                window.addEventListener('afterprint', cleanup);
-                setTimeout(() => window.print(), 150);
+                window.CampusApi.showToast('PDF e-ticket berhasil diunduh.', 'success');
             });
         });
 

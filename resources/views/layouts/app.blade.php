@@ -882,7 +882,7 @@
                     headers['Authorization'] = `Bearer ${token}`;
                 }
 
-                const response = await fetch(path, { ...options, headers });
+                const response = await fetch(path, { credentials: 'same-origin', ...options, headers });
                 let payload = null;
                 try {
                     payload = await response.json();
@@ -897,15 +897,15 @@
                 return { ok: response.ok, status: response.status, payload };
             },
 
-            async download(path, fallbackFilename = 'unduhan.csv') {
-                const headers = { 'Accept': 'text/csv' };
+            async download(path, fallbackFilename = 'unduhan.csv', accept = 'text/csv') {
+                const headers = { 'Accept': accept };
                 const token = this.getToken();
 
                 if (token) {
                     headers['Authorization'] = `Bearer ${token}`;
                 }
 
-                const response = await fetch(path, { headers });
+                const response = await fetch(path, { credentials: 'same-origin', headers });
 
                 if (!response.ok) {
                     let payload = null;

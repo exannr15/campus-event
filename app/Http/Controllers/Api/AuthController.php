@@ -13,9 +13,11 @@ use App\Models\User;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 
 class AuthController extends Controller
@@ -41,6 +43,12 @@ class AuthController extends Controller
             'phone' => $isPanitia ? null : $validated['phone'],
             'password' => $validated['password'],
         ]);
+
+        Auth::forgetGuards();
+        Auth::guard('web')->login($user);
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+        }
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
@@ -98,6 +106,12 @@ class AuthController extends Controller
 
         RateLimiter::clear($throttleKey);
 
+        Auth::forgetGuards();
+        Auth::guard('web')->login($user);
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+        }
+
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return $this->successResponse(
@@ -120,7 +134,20 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()?->currentAccessToken()?->delete();
+        $currentToken = $request->user()?->currentAccessToken();
+
+        if ($currentToken instanceof PersonalAccessToken) {
+            $currentToken->delete();
+        } elseif ($request->bearerToken() !== null) {
+            PersonalAccessToken::findToken($request->bearerToken())?->delete();
+        }
+
+        Auth::guard('web')->logout();
+        Auth::forgetGuards();
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
 
         return $this->successResponse(
             data: null,

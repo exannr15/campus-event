@@ -6,19 +6,28 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\TicketController;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 
+$webSessionMiddleware = [
+    EncryptCookies::class,
+    AddQueuedCookiesToResponse::class,
+    StartSession::class,
+];
+
 // Public Authentication Routes
-Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:auth');
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register'])->middleware([...$webSessionMiddleware, 'throttle:auth']);
+Route::post('/login', [AuthController::class, 'login'])->middleware($webSessionMiddleware);
 
 // Public Event Listing & Detail
 Route::get('/events', [EventController::class, 'index']);
 Route::get('/events/{event}', [EventController::class, 'show'])->whereNumber('event');
 
 // Protected Routes (Sanctum)
-Route::middleware('auth:sanctum')->group(function (): void {
-    Route::post('/logout', [AuthController::class, 'logout']);
+Route::middleware('auth:sanctum')->group(function () use ($webSessionMiddleware): void {
+    Route::post('/logout', [AuthController::class, 'logout'])->middleware($webSessionMiddleware);
     Route::get('/me', [AuthController::class, 'me']);
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::put('/profile', [ProfileController::class, 'update']);
