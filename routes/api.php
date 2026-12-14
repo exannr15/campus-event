@@ -29,7 +29,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::middleware('role:panitia')->group(function (): void {
         Route::get('/panitia/events', [EventController::class, 'panitiaIndex']);
         Route::get('/panitia/pending-payments', [TicketController::class, 'pendingPayments']);
-        Route::post('/tickets/{ticket}/verify-payment', [TicketController::class, 'verifyPayment'])->whereNumber('ticket');
+        Route::post('/tickets/{ticket}/verify-payment', [TicketController::class, 'verifyPayment'])
+            ->whereNumber('ticket')
+            ->middleware('throttle:15,1');
         Route::post('/events', [EventController::class, 'store']);
         Route::post('/events/{event}', [EventController::class, 'update'])->whereNumber('event');
         Route::put('/events/{event}', [EventController::class, 'update'])->whereNumber('event');
@@ -40,14 +42,14 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::delete('/events/{event}/organizers/{user}', [EventController::class, 'removeOrganizer'])->whereNumber(['event', 'user']);
         Route::get('/events/{event}/tickets', [EventController::class, 'tickets'])->whereNumber('event');
         Route::get('/events/{event}/export-csv', [EventController::class, 'exportCsv'])->whereNumber('event');
-        Route::post('/tickets/check-in', [TicketController::class, 'checkIn'])->middleware('throttle:tickets');
+        Route::post('/tickets/check-in', [TicketController::class, 'checkIn'])->middleware('throttle:15,1');
     });
 
     // Role: Mahasiswa
     Route::middleware('role:mahasiswa')->group(function (): void {
         Route::post('/events/{event}/claim', [TicketController::class, 'claim'])
             ->whereNumber('event')
-            ->middleware('throttle:tickets');
+            ->middleware('throttle:15,1');
         Route::post('/events/{event}/waitlist', [TicketController::class, 'joinWaitlist'])->whereNumber('event');
         Route::delete('/events/{event}/waitlist', [TicketController::class, 'leaveWaitlist'])->whereNumber('event');
         Route::get('/my-waitlists', [TicketController::class, 'myWaitlists']);
