@@ -12,7 +12,7 @@
                     Bikin Acara, Pesan Tiket, Semua di <span class="text-accent">Sini.</span>
                 </h1>
                 <p class="mb-0" style="color: var(--text-secondary); font-size: 1.02rem; max-width: 64ch;">
-                    Dari publikasi agenda organisasi kampus hingga reservasi kursi mahasiswa lebih praktis
+                    Dari publikasi agenda organisasi kampus hingga reservasi kursi mahasiswa—lebih praktis dengan kuota real-time.
                 </p>
             </div>
         </div>
@@ -97,9 +97,48 @@
                 </div>
                 <div class="d-flex justify-content-end gap-2">
                     <button type="button" class="btn btn-editorial-outline px-3" data-bs-dismiss="modal">Tutup</button>
-                    <a href="{{ route('login') }}" id="detailCtaBtn" class="btn btn-brand px-4">Klaim Tiket</a>
+                    <a href="{{ route('login') }}" id="detailCtaLink" class="btn btn-brand px-4">Klaim Tiket</a>
+                    <button type="button" id="detailCtaAction" class="btn btn-brand px-4 d-none">Klaim E-Ticket</button>
                 </div>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Pembayaran & Upload Bukti Transfer (Event Berbayar) -->
+<div class="modal fade" id="paidClaimModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content overflow-hidden">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold font-display"><i class="bi bi-wallet2 text-accent me-2" aria-hidden="true"></i>Pembayaran E-Ticket</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <form id="paidClaimForm">
+                <div class="modal-body p-4">
+                    <input type="hidden" id="paidEventId">
+                    <div class="mb-3">
+                        <div class="small text-muted">Event Dipilih</div>
+                        <div class="fw-bold text-dark" id="paidEventTitle">-</div>
+                        <span class="badge badge-editorial badge-ink mono-meta mt-1" id="paidEventPrice">-</span>
+                    </div>
+                    <div class="rounded-3 p-3 mb-3" style="background-color: var(--bg-page); border: 1px solid var(--border-subtle);">
+                        <div class="small fw-semibold text-accent mb-1"><i class="bi bi-bank me-1" aria-hidden="true"></i>Instruksi Transfer / Rekening Panitia</div>
+                        <div class="small text-dark" id="paidEventPaymentInfo" style="white-space: pre-line;">-</div>
+                    </div>
+                    <div id="paidClaimAlert" class="alert alert-danger d-none small rounded-3"></div>
+                    <div class="mb-2">
+                        <label for="paymentProofInput" class="form-label small fw-semibold" style="color: var(--text-secondary);">Unggah Bukti Transfer (JPG/JPEG/PNG, maks. 2 MB)</label>
+                        <input type="file" id="paymentProofInput" class="form-control form-control-modern" accept="image/jpeg,image/png" required>
+                    </div>
+                    <div class="form-text small">Kuota kursi Anda langsung diamankan saat bukti bayar dikirim. QR Code aktif setelah diverifikasi panitia.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-editorial-outline px-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" id="btnSubmitPaidClaim" class="btn btn-brand px-4">
+                        <i class="bi bi-upload me-1" aria-hidden="true"></i>Kirim Bukti &amp; Booking Tiket
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -107,18 +146,198 @@
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     const user = window.CampusApi.getUser();
     const token = window.CampusApi.getToken();
+    const isPanitiaViewer = Boolean(token && user && user.role === 'panitia');
+    const isMahasiswaViewer = Boolean(token && user && user.role === 'mahasiswa');
 
     const detailModal = new bootstrap.Modal(document.getElementById('eventDetailModal'));
+    const paidClaimModal = new bootstrap.Modal(document.getElementById('paidClaimModal'));
+
     let loadedEventsMap = new Map();
+    let claimedEventIds = new Set();
+    let rejectedAttemptsByEventId = new Map();
+    let waitlistsByEventId = new Map();
 
     // Sinkronisasi awal dari query string URL
     const initialParams = new URLSearchParams(window.location.search);
     if (initialParams.get('search')) document.getElementById('searchInput').value = initialParams.get('search');
     let activeTicketType = initialParams.get('ticket_type') || '';
     let activeQuotaStatus = initialParams.get('quota_status') || '';
+
+    async function loadStudentState() {
+        if (!isMahasiswaViewer) return;
+
+        const [ticketsRes, waitlistsRes] = await Promise.all([
+            window.CampusApi.request('/api/my-tickets'),
+            window.CampusApi.request('/api/my-waitlists'),
+        ]);
+
+        if (ticketsRes.ok) {
+            const tickets = ticketsRes.payload?.data || [];
+            claimedEventIds = new Set(
+                tickets
+                    .filter(t => ['CLAIMED', 'CHECKED_IN', 'PENDING_VERIFICATION'].includes(t.status))
+                    .map(t => Number(t.event_id))
+            );
+            rejectedAttemptsByEventId = new Map();
+            const visibleRejectedCounts = new Map();
+            tickets.forEach(t => {
+                const key = String(t.event_id);
+                if (t.status === 'REJECTED') {
+                    visibleRejectedCounts.set(key, (visibleRejectedCounts.get(key) || 0) + 1);
+                }
+                const serverCount = Number(t.event_rejected_attempts || 0);
+                const currentMax = rejectedAttemptsByEventId.get(key) || 0;
+                rejectedAttemptsByEventId.set(key, Math.max(currentMax, serverCount, visibleRejectedCounts.get(key) || 0));
+            });
+        }
+
+        if (waitlistsRes.ok) {
+            waitlistsByEventId = new Map();
+            (waitlistsRes.payload?.data || []).forEach(w => {
+                waitlistsByEventId.set(String(w.event_id), w);
+            });
+        }
+    }
+
+    function openPaidClaimModal(ev) {
+        if (!ev) return;
+        document.getElementById('paidClaimAlert').classList.add('d-none');
+        document.getElementById('paidClaimForm').reset();
+        document.getElementById('paidEventId').value = ev.id;
+        document.getElementById('paidEventTitle').textContent = ev.title || 'Event Kampus';
+        document.getElementById('paidEventPrice').textContent = `HTM ${window.CampusApi.formatRupiah(ev.price)}`;
+        document.getElementById('paidEventPaymentInfo').textContent = ev.payment_info || 'Hubungi panitia penyelenggara untuk informasi rekening pembayaran.';
+        paidClaimModal.show();
+    }
+
+    async function handleClaimEvent(eventId, triggerBtn = null) {
+        const ev = loadedEventsMap.get(String(eventId));
+        if (ev && Number(ev.price) > 0) {
+            openPaidClaimModal(ev);
+            return;
+        }
+
+        const originalHtml = triggerBtn ? triggerBtn.innerHTML : '';
+        if (triggerBtn) {
+            triggerBtn.disabled = true;
+            triggerBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Mengklaim...';
+        }
+
+        const { ok, payload } = await window.CampusApi.request(`/api/events/${eventId}/claim`, {
+            method: 'POST',
+        });
+
+        if (triggerBtn) {
+            triggerBtn.disabled = false;
+            triggerBtn.innerHTML = originalHtml;
+        }
+
+        if (ok) {
+            const code = payload?.data?.ticket_code ? ` (${payload.data.ticket_code})` : '';
+            window.CampusApi.showToast(
+                `E-ticket berhasil diklaim${code}!`,
+                'success',
+                { label: 'Lihat di Dashboard Mahasiswa', href: '/mahasiswa/dashboard' },
+            );
+        } else {
+            window.CampusApi.showToast(payload?.message || 'Tiket tidak dapat diklaim saat ini.', 'danger');
+        }
+
+        await refreshCatalog();
+    }
+
+    async function handleJoinWaitlist(eventId, triggerBtn = null) {
+        const originalHtml = triggerBtn ? triggerBtn.innerHTML : '';
+        if (triggerBtn) {
+            triggerBtn.disabled = true;
+            triggerBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Mendaftar...';
+        }
+
+        const { ok, payload } = await window.CampusApi.request(`/api/events/${eventId}/waitlist`, {
+            method: 'POST',
+        });
+
+        if (triggerBtn) {
+            triggerBtn.disabled = false;
+            triggerBtn.innerHTML = originalHtml;
+        }
+
+        if (ok) {
+            window.CampusApi.showToast(
+                payload?.message || 'Berhasil masuk antrean Waiting List!',
+                'success',
+                { label: 'Pantau di Dashboard Mahasiswa', href: '/mahasiswa/dashboard' },
+            );
+        } else {
+            window.CampusApi.showToast(payload?.message || 'Gagal masuk antrean Waiting List.', 'danger');
+        }
+
+        await refreshCatalog();
+    }
+
+    async function handleLeaveWaitlist(eventId, triggerBtn = null) {
+        if (triggerBtn) triggerBtn.disabled = true;
+
+        const { ok, payload } = await window.CampusApi.request(`/api/events/${eventId}/waitlist`, {
+            method: 'DELETE',
+        });
+
+        if (ok) {
+            window.CampusApi.showToast(payload?.message || 'Keluar dari antrean Waiting List.', 'success');
+        } else {
+            window.CampusApi.showToast(payload?.message || 'Gagal membatalkan antrean.', 'danger');
+        }
+
+        await refreshCatalog();
+    }
+
+    document.getElementById('paidClaimForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const alertBox = document.getElementById('paidClaimAlert');
+        const btn = document.getElementById('btnSubmitPaidClaim');
+        const fileInput = document.getElementById('paymentProofInput');
+        const eventId = document.getElementById('paidEventId').value;
+
+        alertBox.classList.add('d-none');
+
+        if (!fileInput.files || fileInput.files.length === 0) {
+            alertBox.textContent = 'Silakan pilih file gambar bukti transfer terlebih dahulu.';
+            alertBox.classList.remove('d-none');
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Mengunggah...';
+
+        const formData = new FormData();
+        formData.append('payment_proof', fileInput.files[0]);
+
+        const { ok, payload } = await window.CampusApi.request(`/api/events/${eventId}/claim`, {
+            method: 'POST',
+            body: formData,
+        });
+
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-upload me-1" aria-hidden="true"></i>Kirim Bukti &amp; Booking Tiket';
+
+        if (!ok) {
+            const errs = payload?.errors ? Object.values(payload.errors).flat().join(' ') : '';
+            alertBox.textContent = `${payload?.message || 'Gagal mengirim bukti pembayaran.'} ${errs}`.trim();
+            alertBox.classList.remove('d-none');
+            return;
+        }
+
+        paidClaimModal.hide();
+        window.CampusApi.showToast(
+            'Bukti transfer terkirim! Menunggu verifikasi panitia.',
+            'success',
+            { label: 'Cek Status di Dashboard', href: '/mahasiswa/dashboard' },
+        );
+        await refreshCatalog();
+    });
 
     function syncQuickPills() {
         let activePill = 'all';
@@ -180,6 +399,47 @@ document.addEventListener('DOMContentLoaded', () => {
         return '<span class="badge badge-editorial" style="background-color: #FFFFFF; color: #09090B; border: 1px solid #E4E4E7;">Tersedia</span>';
     }
 
+    function buildMahasiswaPrimaryCta(ev) {
+        const isSoldOut = ev.available_quota <= 0;
+        const alreadyClaimed = claimedEventIds.has(Number(ev.id));
+        const myWaitlist = waitlistsByEventId.get(String(ev.id));
+        const rejectedAttempts = rejectedAttemptsByEventId.get(String(ev.id)) || 0;
+
+        if (alreadyClaimed) {
+            return `<button type="button" class="btn btn-editorial-outline flex-grow-1 py-2 text-success fw-semibold" disabled>
+                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Sudah Diklaim
+            </button>`;
+        }
+
+        if (rejectedAttempts >= 2) {
+            return `<button type="button" class="btn btn-outline-danger flex-grow-1 py-2 rounded-2 fw-semibold" disabled>
+                <i class="bi bi-slash-circle me-1" aria-hidden="true"></i>Batas Pengajuan Habis (2/2)
+            </button>`;
+        }
+
+        if (myWaitlist && myWaitlist.status === 'PROMOTED') {
+            return `<button type="button" class="btn btn-accent flex-grow-1 py-2 btn-claim-ticket" data-event-id="${ev.id}">
+                <i class="bi bi-stars me-1" aria-hidden="true"></i>Dipromosikan — Klaim Sekarang
+            </button>`;
+        }
+
+        if (myWaitlist && myWaitlist.status === 'WAITING') {
+            return `<button type="button" class="btn btn-editorial-outline flex-grow-1 py-2 fw-semibold btn-leave-waitlist-card" data-event-id="${ev.id}">
+                <i class="bi bi-hourglass-split text-accent me-1" aria-hidden="true"></i>Antrean #${myWaitlist.position} (Batalkan)
+            </button>`;
+        }
+
+        if (isSoldOut) {
+            return `<button type="button" class="btn btn-editorial-outline flex-grow-1 py-2 fw-semibold btn-join-waitlist" data-event-id="${ev.id}">
+                <i class="bi bi-hourglass-top text-accent me-1" aria-hidden="true"></i>Gabung Waiting List
+            </button>`;
+        }
+
+        return `<button type="button" class="btn btn-brand flex-grow-1 py-2 btn-claim-ticket" data-event-id="${ev.id}">
+            <i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i>Klaim E-Ticket
+        </button>`;
+    }
+
     async function loadEvents() {
         const container = document.getElementById('eventsContainer');
         const countEl = document.getElementById('catalogResultCount');
@@ -218,8 +478,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? `style="background-image: linear-gradient(180deg, rgba(9,9,11,0.12) 0%, rgba(9,9,11,0.58) 100%), url('${window.CampusApi.escapeHtml(ev.banner_image_url)}'); background-size: cover; background-position: center;"`
                 : '';
 
-            const isPanitiaViewer = Boolean(token && user && user.role === 'panitia');
-            const isMahasiswaViewer = Boolean(token && user && user.role === 'mahasiswa');
             const canManageThisEvent = isPanitiaViewer && Boolean(ev.my_organizer_role);
 
             let ctaHtml = '';
@@ -239,15 +497,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     </a>
                 `;
             } else if (isMahasiswaViewer) {
-                const mhsCtaLabel = isSoldOut ? 'Gabung Waiting List' : 'Klaim Tiket';
-                const mhsBtnClass = isSoldOut ? 'btn-editorial-outline fw-semibold' : 'btn-brand';
                 ctaHtml = `
                     <button type="button" class="btn btn-editorial-outline btn-icon-action btn-open-detail" data-event-id="${ev.id}" title="Lihat Detail Event" aria-label="Lihat Detail Event">
                         <i class="bi bi-info-circle" aria-hidden="true"></i>
                     </button>
-                    <a href="/mahasiswa/dashboard" class="btn ${mhsBtnClass} flex-grow-1 py-2">
-                        ${mhsCtaLabel} <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
-                    </a>
+                    ${buildMahasiswaPrimaryCta(ev)}
                 `;
             } else {
                 const guestLabel = isSoldOut ? 'Gabung Waiting List' : 'Klaim Tiket';
@@ -304,6 +558,20 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
         }).join('');
 
+        // Bind Mahasiswa direct actions on catalog cards
+        container.querySelectorAll('.btn-claim-ticket').forEach(btn => {
+            btn.addEventListener('click', () => handleClaimEvent(btn.dataset.eventId, btn));
+        });
+
+        container.querySelectorAll('.btn-join-waitlist').forEach(btn => {
+            btn.addEventListener('click', () => handleJoinWaitlist(btn.dataset.eventId, btn));
+        });
+
+        container.querySelectorAll('.btn-leave-waitlist-card').forEach(btn => {
+            btn.addEventListener('click', () => handleLeaveWaitlist(btn.dataset.eventId, btn));
+        });
+
+        // Bind Detail Modal
         container.querySelectorAll('.btn-open-detail').forEach(el => {
             const openDetail = () => {
                 const ev = loadedEventsMap.get(String(el.dataset.eventId));
@@ -327,18 +595,62 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('detailLocation').textContent = ev.location;
                 document.getElementById('detailQuota').textContent = `Sisa ${ev.available_quota} / ${ev.total_quota} kursi`;
 
-                const detailCtaBtn = document.getElementById('detailCtaBtn');
-                const isPanitiaViewer = Boolean(token && user && user.role === 'panitia');
+                const detailCtaLink = document.getElementById('detailCtaLink');
+                const detailCtaAction = document.getElementById('detailCtaAction');
+
+                detailCtaLink.classList.add('d-none');
+                detailCtaAction.classList.add('d-none');
+                detailCtaAction.onclick = null;
+
                 if (isPanitiaViewer && !ev.my_organizer_role) {
-                    detailCtaBtn.classList.add('d-none');
+                    // Panitia luar: hanya lihat detail
+                } else if (isPanitiaViewer && ev.my_organizer_role) {
+                    detailCtaLink.classList.remove('d-none');
+                    detailCtaLink.href = '/panitia/dashboard';
+                    detailCtaLink.textContent = 'Kelola di Dashboard';
+                } else if (isMahasiswaViewer) {
+                    const alreadyClaimed = claimedEventIds.has(Number(ev.id));
+                    const myWaitlist = waitlistsByEventId.get(String(ev.id));
+                    const rejectedAttempts = rejectedAttemptsByEventId.get(String(ev.id)) || 0;
+
+                    if (alreadyClaimed) {
+                        detailCtaLink.classList.remove('d-none');
+                        detailCtaLink.href = '/mahasiswa/dashboard';
+                        detailCtaLink.textContent = 'Sudah Diklaim — Lihat Tiket';
+                    } else if (rejectedAttempts < 2) {
+                        detailCtaAction.classList.remove('d-none');
+                        if (myWaitlist && myWaitlist.status === 'PROMOTED') {
+                            detailCtaAction.className = 'btn btn-accent px-4';
+                            detailCtaAction.textContent = 'Dipromosikan — Klaim Sekarang';
+                            detailCtaAction.onclick = () => {
+                                detailModal.hide();
+                                handleClaimEvent(ev.id);
+                            };
+                        } else if (myWaitlist && myWaitlist.status === 'WAITING') {
+                            detailCtaLink.classList.remove('d-none');
+                            detailCtaAction.classList.add('d-none');
+                            detailCtaLink.href = '/mahasiswa/dashboard';
+                            detailCtaLink.textContent = `Antrean #${myWaitlist.position} — Lihat Dashboard`;
+                        } else if (ev.available_quota <= 0) {
+                            detailCtaAction.className = 'btn btn-accent px-4';
+                            detailCtaAction.textContent = 'Gabung Waiting List';
+                            detailCtaAction.onclick = () => {
+                                detailModal.hide();
+                                handleJoinWaitlist(ev.id);
+                            };
+                        } else {
+                            detailCtaAction.className = 'btn btn-brand px-4';
+                            detailCtaAction.textContent = Number(ev.price) > 0 ? 'Upload Bukti & Klaim' : 'Klaim E-Ticket';
+                            detailCtaAction.onclick = () => {
+                                detailModal.hide();
+                                handleClaimEvent(ev.id);
+                            };
+                        }
+                    }
                 } else {
-                    detailCtaBtn.classList.remove('d-none');
-                    detailCtaBtn.href = token && user
-                        ? (user.role === 'mahasiswa' ? '/mahasiswa/dashboard' : '/panitia/dashboard')
-                        : '/login';
-                    detailCtaBtn.textContent = token && user
-                        ? (user.role === 'mahasiswa' ? (ev.available_quota <= 0 ? 'Gabung Waiting List' : 'Klaim di Dashboard') : 'Kelola di Dashboard')
-                        : 'Masuk untuk Klaim';
+                    detailCtaLink.classList.remove('d-none');
+                    detailCtaLink.href = '/login';
+                    detailCtaLink.textContent = ev.available_quota <= 0 ? 'Masuk untuk Waiting List' : 'Masuk untuk Klaim';
                 }
 
                 detailModal.show();
@@ -354,8 +666,13 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    async function refreshCatalog() {
+        await loadStudentState();
+        await loadEvents();
+    }
+
     document.getElementById('btnRefreshEvents').addEventListener('click', () => {
-        loadEvents();
+        refreshCatalog();
     });
 
     let debounce;
@@ -365,7 +682,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     syncQuickPills();
-    loadEvents();
+    await refreshCatalog();
 });
 </script>
 @endpush

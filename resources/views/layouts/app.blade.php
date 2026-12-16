@@ -1028,7 +1028,7 @@
                     .replace(/'/g, '&#039;');
             },
 
-            showToast(message, type = 'primary') {
+            showToast(message, type = 'primary', action = null) {
                 const container = document.getElementById('toastContainer');
                 const bgMap = {
                     success: 'text-bg-success',
@@ -1039,14 +1039,17 @@
                 const toastEl = document.createElement('div');
                 toastEl.className = `toast align-items-center border-0 shadow ${bgMap[type] || 'text-bg-dark'}`;
                 toastEl.setAttribute('role', 'alert');
+                const actionHtml = action && action.href && action.label
+                    ? `<div class="mt-2"><a href="${this.escapeHtml(action.href)}" class="btn btn-sm btn-light fw-semibold py-1 px-2 rounded-2 text-dark text-decoration-none">${this.escapeHtml(action.label)} <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a></div>`
+                    : '';
                 toastEl.innerHTML = `
                     <div class="d-flex">
-                        <div class="toast-body fw-medium">${this.escapeHtml(message)}</div>
-                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                        <div class="toast-body fw-medium">${this.escapeHtml(message)}${actionHtml}</div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Tutup"></button>
                     </div>
                 `;
                 container.appendChild(toastEl);
-                const toast = new bootstrap.Toast(toastEl, { delay: 4000 });
+                const toast = new bootstrap.Toast(toastEl, { delay: action ? 6000 : 4000 });
                 toast.show();
                 toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
             },

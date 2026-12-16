@@ -13,82 +13,73 @@
                 <span class="mono-meta badge-editorial badge-neutral" id="studentNim">NIM: -</span>
             </p>
         </div>
-        <button type="button" class="btn btn-editorial-outline btn-sm px-3 py-2" id="btnReloadAll">
-            <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Perbarui Data
-        </button>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-editorial-outline btn-sm px-3 py-2" id="btnReloadAll">
+                <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Perbarui Data
+            </button>
+            <a href="{{ route('home') }}" class="btn btn-brand btn-sm px-3 py-2">
+                <i class="bi bi-compass me-1" aria-hidden="true"></i>Jelajahi Katalog Event
+            </a>
+        </div>
     </div>
 
     <div id="claimFeedback" class="alert d-none mb-4 rounded-3"></div>
 
-    <!-- Section 1: Daftar Event Kampus -->
-    <div class="mb-5">
-        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
-            <div>
-                <h2 class="h5 fw-bold mb-1">Daftar Event Kampus</h2>
-                <p class="small mb-0" style="color: var(--text-secondary);">Klaim e-ticket langsung dengan kuota real-time.</p>
+    <!-- 4 Kartu Ringkasan Aktivitas Pribadi -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="kpi-card h-100">
+                <div class="kpi-label mb-2">Tiket Aktif</div>
+                <div class="kpi-value tabular-nums" id="statActiveTickets">0</div>
             </div>
         </div>
-
-        <!-- Unified Search & Filter Bar -->
-        <div class="unified-filter-bar mb-4">
-            <div class="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2">
-                <div class="d-flex align-items-center flex-grow-1 px-2">
-                    <i class="bi bi-search text-muted me-2" aria-hidden="true"></i>
-                    <input type="search" id="eventSearch" class="form-control unified-search-input py-2 px-0" placeholder="Cari judul atau lokasi event..." aria-label="Cari judul atau lokasi event">
-                </div>
-                <div class="d-none d-lg-block" style="width: 1px; height: 24px; background-color: var(--border-subtle);"></div>
-                <div class="d-flex flex-wrap align-items-center gap-1 px-1 pb-1 pb-lg-0" id="mhsQuickFilterPills" role="group" aria-label="Filter cepat event">
-                    <button type="button" class="filter-pill-btn is-active mhs-filter-pill" data-pill="all" aria-pressed="true">
-                        Semua
-                    </button>
-                    <button type="button" class="filter-pill-btn mhs-filter-pill" data-pill="free" aria-pressed="false">
-                        Gratis
-                    </button>
-                    <button type="button" class="filter-pill-btn mhs-filter-pill" data-pill="paid" aria-pressed="false">
-                        Berbayar
-                    </button>
-                    <button type="button" class="filter-pill-btn mhs-filter-pill" data-pill="available" aria-pressed="false">
-                        Tersedia
-                    </button>
-                </div>
+        <div class="col-6 col-lg-3">
+            <div class="kpi-card h-100">
+                <div class="kpi-label mb-2">Menunggu Verifikasi</div>
+                <div class="kpi-value tabular-nums text-accent" id="statPendingTickets">0</div>
             </div>
         </div>
-
-        <div id="eventsGrid" class="row g-4">
-            <div class="col-12 text-center py-5 text-muted">
-                <div class="spinner-border spinner-border-sm text-dark me-2" role="status"></div>
-                <span class="small">Memuat daftar event...</span>
+        <div class="col-6 col-lg-3">
+            <div class="kpi-card h-100">
+                <div class="kpi-label mb-2">Antrean Waiting List</div>
+                <div class="kpi-value tabular-nums" id="statWaitlistCount">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="kpi-card h-100">
+                <div class="kpi-label mb-2">Riwayat / Hadir</div>
+                <div class="kpi-value tabular-nums" style="color: var(--accent-emerald);" id="statHistoryTickets">0</div>
             </div>
         </div>
     </div>
 
-    <!-- Section 2: Antrean Waiting List -->
+    <!-- Section 1: Antrean Waiting List Saya -->
     <div id="myWaitlistsSection" class="d-none mb-5">
         <div class="card-elevated p-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
                     <h2 class="h6 fw-bold mb-0">Antrean Waiting List Saya</h2>
-                    <small style="color: var(--text-secondary);">Sistem FIFO otomatis mempromosikan Anda saat ada kuota kosong.</small>
+                    <small style="color: var(--text-secondary);">Sistem otomatis mempromosikan Anda saat ada kuota kosong.</small>
                 </div>
-                <span class="badge badge-editorial badge-accent">FIFO Queue</span>
+                
             </div>
             <div id="myWaitlistsGrid" class="row g-3"></div>
         </div>
     </div>
 
-    <!-- Section 3: Tiket Saya (Digital Boarding Pass) -->
+    <!-- Section 2: Tiket & Riwayat Saya (Digital Boarding Pass) -->
     <div>
         <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
             <div>
-                <h2 class="h5 fw-bold mb-1">Tiket Saya</h2>
-                <p class="small mb-0" style="color: var(--text-secondary);">Tunjukkan digital boarding pass QR Code di bawah ini kepada panitia saat registrasi ulang.</p>
+                <h2 class="h5 fw-bold mb-1">Tiket &amp; Riwayat Saya</h2>
+                <p class="small mb-0" style="color: var(--text-secondary);">Kelola boarding pass QR Code, status pembayaran, e-sertifikat, dan riwayat kehadiran Anda.</p>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <div class="d-flex flex-wrap gap-1" id="ticketStatusTabs" role="group" aria-label="Filter status tiket">
                     <button type="button" class="btn btn-sm ticket-tab-pill btn-brand ticket-tab-btn" data-tab="all">Semua</button>
                     <button type="button" class="btn btn-sm ticket-tab-pill ticket-tab-btn" data-tab="active">Tiket Aktif</button>
                     <button type="button" class="btn btn-sm ticket-tab-pill ticket-tab-btn" data-tab="pending">Menunggu Verifikasi</button>
-                    <button type="button" class="btn btn-sm ticket-tab-pill ticket-tab-btn" data-tab="rejected">Ditolak / Batal</button>
+                    <button type="button" class="btn btn-sm ticket-tab-pill ticket-tab-btn" data-tab="history">Riwayat Event</button>
                 </div>
                 <span class="mono-meta badge-editorial badge-neutral tabular-nums" id="myTicketCount">0 Tiket</span>
             </div>
@@ -136,7 +127,7 @@
     </div>
 </div>
 
-<!-- Modal Pembayaran & Upload Bukti Transfer (Event Berbayar) -->
+<!-- Modal Pembayaran & Upload Bukti Transfer (Promosi / Klaim Ulang Event Berbayar) -->
 <div class="modal fade" id="paidClaimModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content overflow-hidden">
@@ -207,15 +198,26 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     let claimedEventIds = new Set();
     let rejectedAttemptsByEventId = new Map();
-    let eventsById = new Map();
     let waitlistsByEventId = new Map();
     let allMyTickets = [];
+    let allMyWaitlists = [];
     let activeTicketTab = 'all';
-    let activeTicketType = '';
-    let activeQuotaStatus = '';
-    let qrModalInstance = new bootstrap.Modal(document.getElementById('qrModal'));
-    let paidClaimModalInstance = new bootstrap.Modal(document.getElementById('paidClaimModal'));
-    let certificateModalInstance = new bootstrap.Modal(document.getElementById('certificateModal'));
+
+    const qrModalInstance = new bootstrap.Modal(document.getElementById('qrModal'));
+    const paidClaimModalInstance = new bootstrap.Modal(document.getElementById('paidClaimModal'));
+    const certificateModalInstance = new bootstrap.Modal(document.getElementById('certificateModal'));
+
+    function updateSummaryStats() {
+        const activeCount = allMyTickets.filter(t => t.status === 'CLAIMED').length;
+        const pendingCount = allMyTickets.filter(t => t.status === 'PENDING_VERIFICATION').length;
+        const historyCount = allMyTickets.filter(t => ['CHECKED_IN', 'REJECTED', 'CANCELLED'].includes(t.status)).length;
+        const waitlistCount = allMyWaitlists.length;
+
+        document.getElementById('statActiveTickets').textContent = activeCount;
+        document.getElementById('statPendingTickets').textContent = pendingCount;
+        document.getElementById('statWaitlistCount').textContent = waitlistCount;
+        document.getElementById('statHistoryTickets').textContent = historyCount;
+    }
 
     document.querySelectorAll('.ticket-tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -242,11 +244,32 @@ document.addEventListener('DOMContentLoaded', async () => {
         setTimeout(() => window.print(), 150);
     });
 
+    function openPaidClaimModal(ev) {
+        if (!ev) return;
+        document.getElementById('paidClaimAlert').classList.add('d-none');
+        document.getElementById('paidClaimForm').reset();
+        document.getElementById('paidEventId').value = ev.id;
+        document.getElementById('paidEventTitle').textContent = ev.title || 'Event Kampus';
+        document.getElementById('paidEventPrice').textContent = `HTM ${window.CampusApi.formatRupiah(ev.price)}`;
+        document.getElementById('paidEventPaymentInfo').textContent = ev.payment_info || 'Hubungi panitia penyelenggara untuk informasi rekening pembayaran.';
+        paidClaimModalInstance.show();
+    }
+
+    function showFeedback(message, type) {
+        const box = document.getElementById('claimFeedback');
+        box.className = `alert alert-${type} alert-dismissible fade show mb-4 rounded-3`;
+        box.innerHTML = `
+            ${window.CampusApi.escapeHtml(message)}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        `;
+    }
+
     async function loadMyWaitlists() {
         const section = document.getElementById('myWaitlistsSection');
         const grid = document.getElementById('myWaitlistsGrid');
         const { ok, payload } = await window.CampusApi.request('/api/my-waitlists');
         waitlistsByEventId = new Map();
+        allMyWaitlists = [];
 
         if (!ok) {
             section.classList.add('d-none');
@@ -254,6 +277,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         const items = payload?.data || [];
+        allMyWaitlists = items;
         items.forEach(w => waitlistsByEventId.set(String(w.event_id), w));
 
         if (items.length === 0) {
@@ -265,21 +289,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         grid.innerHTML = items.map(w => {
             const isPromoted = w.status === 'PROMOTED';
             const badgeHtml = isPromoted
-                ? '<span class="badge badge-editorial badge-emerald">Dipromosikan — Upload Bukti Bayar</span>'
+                ? '<span class="badge badge-editorial badge-emerald"><i class="bi bi-stars me-1" aria-hidden="true"></i>Dipromosikan</span>'
                 : `<span class="badge badge-editorial badge-accent mono-meta">Antrean #${w.position}</span>`;
 
             return `
                 <div class="col-md-6">
                     <div class="rounded-3 p-3 h-100 d-flex flex-column justify-content-between gap-2" style="background-color: var(--bg-page); border: 1px solid var(--border-subtle);">
                         <div>
-                            <div class="mb-2">${badgeHtml}</div>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                ${badgeHtml}
+                                ${window.CampusApi.ticketPriceBadge(w.event?.price)}
+                            </div>
                             <div class="fw-bold text-dark">${window.CampusApi.escapeHtml(w.event?.title || 'Event Kampus')}</div>
                             <div class="small text-muted mono-meta" style="font-size: 0.78rem;">${window.CampusApi.formatDate(w.event?.event_date)} &bull; ${window.CampusApi.escapeHtml(w.event?.location || '-')}</div>
                         </div>
-                        <div class="d-flex flex-wrap gap-2">
+                        <div class="d-flex flex-wrap gap-2 mt-1">
                             ${isPromoted ? `
-                                <button type="button" class="btn btn-brand btn-sm px-3 btn-claim-promoted" data-event-id="${w.event_id}">
-                                    <i class="bi bi-upload me-1" aria-hidden="true"></i>Upload Bukti Bayar
+                                <button type="button" class="btn btn-accent btn-sm px-3 btn-claim-promoted" data-event-id="${w.event_id}">
+                                    <i class="bi bi-stars me-1" aria-hidden="true"></i>Dipromosikan — Klaim Sekarang
                                 </button>
                             ` : ''}
                             <button type="button" class="btn btn-outline-danger btn-sm rounded-2 px-3 btn-leave-waitlist" data-event-id="${w.event_id}">
@@ -292,10 +319,28 @@ document.addEventListener('DOMContentLoaded', async () => {
         }).join('');
 
         grid.querySelectorAll('.btn-claim-promoted').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', async () => {
                 const wl = waitlistsByEventId.get(String(btn.dataset.eventId));
                 if (!wl?.event) return;
-                openPaidClaimModal(wl.event);
+
+                if (Number(wl.event.price) > 0) {
+                    openPaidClaimModal(wl.event);
+                    return;
+                }
+
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Mengklaim...';
+                const { ok, payload } = await window.CampusApi.request(`/api/events/${wl.event_id}/claim`, {
+                    method: 'POST',
+                });
+                if (ok) {
+                    showFeedback(payload?.message || 'Tiket promosi berhasil diklaim.', 'success');
+                    window.CampusApi.showToast('Tiket promosi berhasil diklaim!', 'success');
+                } else {
+                    showFeedback(payload?.message || 'Gagal mengklaim tiket promosi.', 'danger');
+                    window.CampusApi.showToast(payload?.message || 'Klaim promosi gagal.', 'danger');
+                }
+                await refreshAll();
             });
         });
 
@@ -315,15 +360,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    function showFeedback(message, type) {
-        const box = document.getElementById('claimFeedback');
-        box.className = `alert alert-${type} alert-dismissible fade show mb-4 rounded-3`;
-        box.innerHTML = `
-            ${window.CampusApi.escapeHtml(message)}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
-        `;
-    }
-
     async function loadMyTickets() {
         const container = document.getElementById('myTicketsGrid');
         const { ok, payload } = await window.CampusApi.request('/api/my-tickets');
@@ -338,7 +374,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         claimedEventIds = new Set(
             tickets
                 .filter(t => ['CLAIMED', 'CHECKED_IN', 'PENDING_VERIFICATION'].includes(t.status))
-                .map(t => t.event_id)
+                .map(t => Number(t.event_id))
         );
         rejectedAttemptsByEventId = new Map();
         const visibleRejectedCounts = new Map();
@@ -352,26 +388,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             rejectedAttemptsByEventId.set(key, Math.max(currentMax, serverCount, visibleRejectedCounts.get(key) || 0));
         });
         document.getElementById('myTicketCount').textContent = `${tickets.length} Tiket`;
-        renderMyTickets();
-    }
-
-    function openPaidClaimModal(ev) {
-        if (!ev) return;
-        document.getElementById('paidClaimAlert').classList.add('d-none');
-        document.getElementById('paidClaimForm').reset();
-        document.getElementById('paidEventId').value = ev.id;
-        document.getElementById('paidEventTitle').textContent = ev.title || 'Event Kampus';
-        document.getElementById('paidEventPrice').textContent = `HTM ${window.CampusApi.formatRupiah(ev.price)}`;
-        document.getElementById('paidEventPaymentInfo').textContent = ev.payment_info || 'Hubungi panitia penyelenggara untuk informasi rekening pembayaran.';
-        paidClaimModalInstance.show();
     }
 
     function renderMyTickets() {
         const container = document.getElementById('myTicketsGrid');
         const tickets = allMyTickets.filter(t => {
-            if (activeTicketTab === 'active') return t.status === 'CLAIMED' || t.status === 'CHECKED_IN';
+            if (activeTicketTab === 'active') return t.status === 'CLAIMED';
             if (activeTicketTab === 'pending') return t.status === 'PENDING_VERIFICATION';
-            if (activeTicketTab === 'rejected') return t.status === 'REJECTED' || t.status === 'CANCELLED';
+            if (activeTicketTab === 'history') return ['CHECKED_IN', 'REJECTED', 'CANCELLED'].includes(t.status);
             return true;
         });
 
@@ -381,7 +405,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div class="card-elevated text-center py-5 px-3 text-muted">
                         <i class="bi bi-ticket-detailed fs-2 text-secondary opacity-50 mb-2 d-block" aria-hidden="true"></i>
                         <div class="fw-semibold text-dark mb-1">Belum ada E-Ticket pada kategori ini</div>
-                        <div class="small">Pilih event kampus di atas dan klik <strong>Klaim E-Ticket</strong> untuk mendapatkan boarding pass digital Anda.</div>
+                        <div class="small mb-3">Jelajahi Katalog Event untuk menemukan acara kampus dan klaim e-ticket Anda.</div>
+                        <a href="{{ route('home') }}" class="btn btn-brand btn-sm px-3 py-2">
+                            <i class="bi bi-compass me-1" aria-hidden="true"></i>Jelajahi Katalog Event
+                        </a>
                     </div>
                 </div>
             `;
@@ -405,15 +432,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             } else if (isRejected) {
                 statusBadge = '<span class="badge badge-editorial badge-rose"><i class="bi bi-x-octagon-fill me-1" aria-hidden="true"></i>Pembayaran Ditolak</span>';
             } else if (isCancelled) {
-                statusBadge = '<span class="badge badge-editorial badge-neutral"><i class="bi bi-slash-circle me-1" aria-hidden="true"></i>Dibatalkan</span>';
+                statusBadge = '<span class="badge badge-editorial badge-neutral"><i class="bi bi-slash-circle me-1" aria-hidden="true"></i>Dibatalkan / Kedaluwarsa</span>';
             }
 
             let rejectedActionHtml = '';
             if (isRejected) {
-                const liveEvent = eventsById.get(String(ticket.event_id)) || ticket.event;
+                const liveEvent = ticket.event;
                 const eventDateMs = liveEvent?.event_date ? new Date(liveEvent.event_date).getTime() : null;
                 const eventNotPassed = eventDateMs === null || Number.isNaN(eventDateMs) || eventDateMs > Date.now();
-                const hasActiveOrPending = claimedEventIds.has(ticket.event_id);
+                const hasActiveOrPending = claimedEventIds.has(Number(ticket.event_id));
                 const rejectedCount = rejectedAttemptsByEventId.get(String(ticket.event_id)) || 1;
                 const availableQuota = Number(liveEvent?.available_quota ?? 0);
                 const isInWaitlist = waitlistsByEventId.has(String(ticket.event_id));
@@ -428,10 +455,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                     `;
                 } else if (eventNotPassed && !hasActiveOrPending && rejectedCount === 1) {
                     if (availableQuota > 0) {
+                        const isPaid = Number(liveEvent?.price || 0) > 0;
                         rejectedActionHtml = `
                             <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                                 <button type="button" class="btn btn-brand btn-sm px-3 btn-reclaim-ticket" data-event-id="${ticket.event_id}">
-                                    <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Klaim Ulang Tiket
+                                    <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>${isPaid ? 'Unggah Ulang Bukti Bayar' : 'Klaim Ulang Tiket'}
                                 </button>
                                 <small class="text-muted">Sisa 1x kesempatan pengajuan ulang</small>
                             </div>
@@ -476,7 +504,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div class="small text-muted text-center" style="font-size: 0.74rem;">
                         ${isRejected
                             ? 'Pembayaran tidak disetujui.'
-                            : (isCancelled ? 'Tiket telah dibatalkan.' : 'QR Code aktif setelah pembayaran disetujui panitia.')}
+                            : (isCancelled ? 'Tiket telah dibatalkan atau kedaluwarsa.' : 'QR Code aktif setelah pembayaran disetujui panitia.')}
                     </div>
                 `;
 
@@ -591,7 +619,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         container.querySelectorAll('.btn-cancel-ticket').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const confirmed = confirm(`Yakin ingin membatalkan tiket untuk "${btn.dataset.title}"? Kuota event akan dikembalikan dan Anda dapat mengklaim ulang tiket.`);
-
                 if (!confirmed) return;
 
                 btn.disabled = true;
@@ -657,7 +684,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             btn.addEventListener('click', async () => {
                 const eventId = btn.dataset.eventId;
                 const matchedTicket = allMyTickets.find(t => String(t.event_id) === String(eventId));
-                const ev = eventsById.get(String(eventId)) || matchedTicket?.event;
+                const ev = matchedTicket?.event;
 
                 if (ev && Number(ev.price) > 0) {
                     openPaidClaimModal(ev);
@@ -738,194 +765,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    function buildEventQuery() {
-        const params = new URLSearchParams();
-        const search = document.getElementById('eventSearch').value.trim();
-
-        if (search) params.set('search', search);
-        if (activeTicketType) params.set('ticket_type', activeTicketType);
-        if (activeQuotaStatus) params.set('quota_status', activeQuotaStatus);
-
-        const query = params.toString();
-
-        return query ? `?${query}` : '';
-    }
-
-    async function loadEvents() {
-        const container = document.getElementById('eventsGrid');
-        const query = buildEventQuery();
-        const { ok, payload } = await window.CampusApi.request(`/api/events${query}`);
-
-        if (!ok) {
-            container.innerHTML = `<div class="col-12"><div class="alert alert-danger rounded-3 mb-0">${window.CampusApi.escapeHtml(payload?.message || 'Gagal memuat event.')}</div></div>`;
-            return;
-        }
-
-        const items = payload?.data?.items || [];
-        eventsById = new Map(items.map(ev => [String(ev.id), ev]));
-        if (items.length === 0) {
-            container.innerHTML = `
-                <div class="col-12">
-                    <div class="card-elevated text-center py-5 text-muted">
-                        <i class="bi bi-search fs-2 opacity-50 mb-2 d-block" aria-hidden="true"></i>
-                        <div class="small">Tidak ada event ditemukan untuk filter saat ini.</div>
-                    </div>
-                </div>
-            `;
-            return;
-        }
-
-        container.innerHTML = items.map(ev => {
-            const isSoldOut = ev.available_quota <= 0;
-            const alreadyClaimed = claimedEventIds.has(ev.id);
-            const pct = ev.total_quota > 0 ? Math.round((ev.available_quota / ev.total_quota) * 100) : 0;
-            const barClass = window.CampusApi.quotaBarClass(ev.available_quota, ev.total_quota);
-            const bannerClass = window.CampusApi.eventBannerClass(ev.id);
-            const bannerStyle = ev.banner_image_url
-                ? `style="background-image: linear-gradient(180deg, rgba(9,9,11,0.12) 0%, rgba(9,9,11,0.58) 100%), url('${window.CampusApi.escapeHtml(ev.banner_image_url)}'); background-size: cover; background-position: center;"`
-                : '';
-
-            let availBadge = '<span class="badge badge-editorial" style="background-color: #FFFFFF; color: #09090B; border: 1px solid #E4E4E7;">Tersedia</span>';
-            if (isSoldOut) {
-                availBadge = '<span class="badge badge-editorial badge-rose">Waiting List</span>';
-            } else if ((ev.total_quota > 0 && ev.available_quota / ev.total_quota <= 0.3) || ev.available_quota <= 3) {
-                availBadge = '<span class="badge badge-editorial badge-accent">Hampir Habis</span>';
-            }
-
-            let btnHtml = `<button type="button" class="btn btn-brand w-100 py-2 btn-claim-ticket" data-event-id="${ev.id}">
-                <i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i>Klaim E-Ticket
-            </button>`;
-
-            const myWaitlist = waitlistsByEventId.get(String(ev.id));
-            const rejectedAttempts = rejectedAttemptsByEventId.get(String(ev.id)) || 0;
-
-            if (alreadyClaimed) {
-                btnHtml = `<button type="button" class="btn btn-editorial-outline w-100 py-2 text-success fw-semibold" disabled>
-                    <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Sudah Diklaim
-                </button>`;
-            } else if (rejectedAttempts >= 2) {
-                btnHtml = `<button type="button" class="btn btn-outline-danger w-100 py-2 rounded-2 fw-semibold" disabled>
-                    <i class="bi bi-slash-circle me-1" aria-hidden="true"></i>Kesempatan Pengajuan Habis (2/2)
-                </button>`;
-            } else if (myWaitlist && myWaitlist.status === 'PROMOTED') {
-                btnHtml = `<button type="button" class="btn btn-accent w-100 py-2 btn-claim-ticket" data-event-id="${ev.id}">
-                    <i class="bi bi-stars me-1" aria-hidden="true"></i>Dipromosikan — Klaim Sekarang
-                </button>`;
-            } else if (myWaitlist && myWaitlist.status === 'WAITING') {
-                btnHtml = `<button type="button" class="btn btn-editorial-outline w-100 py-2 fw-semibold btn-leave-waitlist-card" data-event-id="${ev.id}">
-                    <i class="bi bi-hourglass-split text-accent me-1" aria-hidden="true"></i>Antrean #${myWaitlist.position} (Batalkan)
-                </button>`;
-            } else if (isSoldOut) {
-                btnHtml = `<button type="button" class="btn btn-editorial-outline w-100 py-2 fw-semibold btn-join-waitlist" data-event-id="${ev.id}">
-                    <i class="bi bi-hourglass-top text-accent me-1" aria-hidden="true"></i>Gabung Waiting List
-                </button>`;
-            }
-
-            return `
-                <div class="col-md-6 col-lg-4">
-                    <article class="event-card h-100 d-flex flex-column">
-                        <div class="event-card-banner ${ev.banner_image_url ? '' : bannerClass}" ${bannerStyle}>
-                            <div class="d-flex justify-content-between align-items-start gap-2 position-relative" style="z-index: 1;">
-                                ${window.CampusApi.ticketPriceBadge(ev.price)}
-                                ${availBadge}
-                            </div>
-                        </div>
-                        <div class="p-4 d-flex flex-column flex-grow-1">
-                            <div class="small fw-semibold text-accent mb-1 text-truncate">
-                                ${window.CampusApi.escapeHtml(ev.organizer_name || ev.user?.name || ev.creator?.name || 'Panitia Kampus')}
-                            </div>
-                            <h5 class="h6 fw-bold mb-2 text-dark">${window.CampusApi.escapeHtml(ev.title)}</h5>
-                            <p class="small line-clamp-2 flex-grow-1 mb-3" style="color: var(--text-secondary);">${window.CampusApi.escapeHtml(ev.description || 'Tidak ada deskripsi.')}</p>
-                            <div class="d-flex flex-column gap-1 mb-3 pt-2 border-top" style="border-color: var(--surface-subtle) !important; font-size: 0.8rem; color: var(--text-secondary);">
-                                <div class="d-flex align-items-center gap-2">
-                                    <i class="bi bi-calendar3 text-muted" aria-hidden="true"></i>
-                                    <span class="mono-meta tabular-nums">${window.CampusApi.formatDate(ev.event_date)}</span>
-                                </div>
-                                <div class="d-flex align-items-center gap-2">
-                                    <i class="bi bi-geo-alt text-muted" aria-hidden="true"></i>
-                                    <span class="text-truncate">${window.CampusApi.escapeHtml(ev.location)}</span>
-                                </div>
-                            </div>
-                            <div class="mb-3">
-                                <div class="d-flex justify-content-between align-items-baseline mb-1" style="font-size: 0.76rem;">
-                                    <span class="text-muted">Kuota tersisa</span>
-                                    <span class="mono-meta fw-semibold tabular-nums ${isSoldOut ? 'text-danger' : 'text-dark'}">${ev.available_quota}/${ev.total_quota} (${pct}%)</span>
-                                </div>
-                                <div class="quota-progress">
-                                    <div class="progress-bar ${barClass}" style="width: ${pct}%; height: 100%;"></div>
-                                </div>
-                            </div>
-                            ${btnHtml}
-                        </div>
-                    </article>
-                </div>
-            `;
-        }).join('');
-
-        container.querySelectorAll('.btn-claim-ticket').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                const eventId = btn.dataset.eventId;
-                const ev = eventsById.get(String(eventId));
-
-                if (ev && Number(ev.price) > 0) {
-                    openPaidClaimModal(ev);
-                    return;
-                }
-
-                btn.disabled = true;
-                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Mengklaim...';
-
-                const { ok, payload } = await window.CampusApi.request(`/api/events/${eventId}/claim`, {
-                    method: 'POST',
-                });
-
-                if (ok) {
-                    const code = payload?.data?.ticket_code || '';
-                    showFeedback(`Berhasil! E-ticket diklaim dengan kode: ${code}`, 'success');
-                    window.CampusApi.showToast('E-ticket berhasil diklaim!', 'success');
-                } else {
-                    showFeedback(payload?.message || 'Tiket tidak dapat diklaim saat ini.', 'danger');
-                    window.CampusApi.showToast(payload?.message || 'Klaim gagal.', 'danger');
-                }
-
-                await refreshAll();
-            });
-        });
-
-        container.querySelectorAll('.btn-join-waitlist').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                btn.disabled = true;
-                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Mendaftar Antrean...';
-                const { ok, payload } = await window.CampusApi.request(`/api/events/${btn.dataset.eventId}/waitlist`, {
-                    method: 'POST',
-                });
-                if (ok) {
-                    showFeedback(payload?.message || 'Berhasil masuk antrean Waiting List.', 'warning');
-                    window.CampusApi.showToast(payload?.message || 'Masuk antrean Waiting List!', 'success');
-                } else {
-                    showFeedback(payload?.message || 'Gagal masuk antrean Waiting List.', 'danger');
-                    window.CampusApi.showToast(payload?.message || 'Gagal masuk antrean.', 'danger');
-                }
-                await refreshAll();
-            });
-        });
-
-        container.querySelectorAll('.btn-leave-waitlist-card').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                btn.disabled = true;
-                const { ok, payload } = await window.CampusApi.request(`/api/events/${btn.dataset.eventId}/waitlist`, {
-                    method: 'DELETE',
-                });
-                if (ok) {
-                    window.CampusApi.showToast(payload?.message || 'Keluar dari antrean Waiting List.', 'success');
-                } else {
-                    window.CampusApi.showToast(payload?.message || 'Gagal membatalkan antrean.', 'danger');
-                }
-                await refreshAll();
-            });
-        });
-    }
-
     document.getElementById('paidClaimForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const alertBox = document.getElementById('paidClaimAlert');
@@ -953,7 +792,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-upload me-1"></i>Kirim Bukti &amp; Booking Tiket';
+        btn.innerHTML = '<i class="bi bi-upload me-1" aria-hidden="true"></i>Kirim Bukti &amp; Booking Tiket';
 
         if (!ok) {
             const errs = payload?.errors ? Object.values(payload.errors).flat().join(' ') : '';
@@ -970,51 +809,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     async function refreshAll() {
         await Promise.all([loadMyTickets(), loadMyWaitlists()]);
-        await loadEvents();
+        updateSummaryStats();
         renderMyTickets();
     }
 
-    function syncMhsPills() {
-        let activePill = 'all';
-        if (activeQuotaStatus === 'available' && !activeTicketType) activePill = 'available';
-        else if (activeTicketType === 'free') activePill = 'free';
-        else if (activeTicketType === 'paid') activePill = 'paid';
-
-        document.querySelectorAll('.mhs-filter-pill').forEach(btn => {
-            const isActive = btn.dataset.pill === activePill;
-            btn.classList.toggle('is-active', isActive);
-            btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-        });
-    }
-
-    document.querySelectorAll('.mhs-filter-pill').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const pill = btn.dataset.pill;
-            if (pill === 'all') {
-                activeTicketType = '';
-                activeQuotaStatus = '';
-            } else if (pill === 'free') {
-                activeTicketType = 'free';
-                activeQuotaStatus = '';
-            } else if (pill === 'paid') {
-                activeTicketType = 'paid';
-                activeQuotaStatus = '';
-            } else if (pill === 'available') {
-                activeTicketType = '';
-                activeQuotaStatus = 'available';
-            }
-            syncMhsPills();
-            loadEvents();
-        });
-    });
-
     document.getElementById('btnReloadAll').addEventListener('click', refreshAll);
-
-    let debounce;
-    document.getElementById('eventSearch').addEventListener('input', () => {
-        clearTimeout(debounce);
-        debounce = setTimeout(loadEvents, 300);
-    });
 
     await refreshAll();
 });
